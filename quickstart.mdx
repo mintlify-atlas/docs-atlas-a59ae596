@@ -1,0 +1,431 @@
+---
+title: "Quick Start"
+description: "Get up and running with the Kount iOS SDK in minutes"
+---
+
+This guide will walk you through integrating the Kount iOS SDK into your iOS app and collecting your first device fingerprint data.
+
+## Prerequisites
+
+Before you begin, ensure you have:
+
+- Xcode 11 or later installed
+- An iOS project targeting iOS 9.3 or higher (iOS 13+ recommended)
+- A Kount merchant ID (contact Kount support if you don't have one)
+- Basic familiarity with Swift or Objective-C
+
+## Step 1: Install the SDK
+
+The quickest way to get started is using Swift Package Manager.
+
+<Tabs>
+  <Tab title="Swift Package Manager">
+    Add the Kount iOS SDK to your project's Package Dependencies:
+
+    1. In Xcode, select **File → Add Packages...**
+    2. Enter the repository URL: `https://github.com/Kount/kount-ios-sdk`
+    3. Select the version (4.1.0 or later)
+    4. Click **Add Package**
+
+    Or add it to your `Package.swift`:
+
+    ```swift
+    dependencies: [
+        .package(url: "https://github.com/Kount/kount-ios-sdk.git", from: "4.1.0")
+    ]
+    ```
+  </Tab>
+  
+  <Tab title="CocoaPods">
+    Add to your `Podfile`:
+
+    ```ruby
+    pod 'KountSDK', '~> 4.1'
+    ```
+
+    Then run:
+
+    ```bash
+    pod install
+    ```
+  </Tab>
+  
+  <Tab title="Manual XCFramework">
+    1. Download the latest release from the [GitHub repository](https://github.com/Kount/kount-ios-sdk)
+    2. Drag `KountSDK.xcframework` into your Xcode project
+    3. In your target's **General** settings, ensure the framework is listed under **Frameworks, Libraries, and Embedded Content**
+    4. Set **Embed** to **Embed & Sign**
+  </Tab>
+</Tabs>
+
+See the [Installation Guide](/installation) for detailed instructions and troubleshooting.
+
+## Step 2: Import and Configure
+
+Import the SDK and configure it with your merchant ID in your `AppDelegate` or app initialization code.
+
+<Tabs>
+  <Tab title="Swift">
+    ```swift
+    import UIKit
+    import KountSDK
+
+    @main
+    class AppDelegate: UIResponder, UIApplicationDelegate {
+        
+        func application(_ application: UIApplication, 
+                         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+            
+            // Configure Kount SDK
+            KDataCollector.shared.configure(
+                merchantID: "YOUR_MERCHANT_ID",
+                environment: .test,  // Use .production for live environment
+                debug: true          // Set to false in production
+            )
+            
+            return true
+        }
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Objective-C">
+    ```objc
+    #import "AppDelegate.h"
+    @import KountSDK;
+
+    @implementation AppDelegate
+
+    - (BOOL)application:(UIApplication *)application 
+        didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+        
+        // Configure Kount SDK
+        [[KDataCollector shared] configureWithMerchantID:@"YOUR_MERCHANT_ID"
+                                              environment:KountEnvironmentTest
+                                                    debug:YES];
+        
+        return YES;
+    }
+
+    @end
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+Replace `"YOUR_MERCHANT_ID"` with your actual Kount merchant ID. Use `.test` environment for development and testing, and switch to `.production` for your live app.
+</Warning>
+
+## Step 3: Collect Device Data
+
+Before processing a transaction, collect device data and send the session ID to your backend.
+
+### Basic Data Collection
+
+```swift
+import KountSDK
+
+// Generate a unique session ID
+var sessionID = UUID().uuidString
+sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+
+// Collect device data
+KDataCollector.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+    if success {
+        print("Data collection successful for session: \(sessionID)")
+        
+        // Send sessionID to your backend
+        // Your backend should include this sessionID when calling Kount's Risk API
+        self.submitTransaction(sessionID: sessionID)
+    } else {
+        print("Collection failed: \(error?.localizedDescription ?? "Unknown error")")
+        
+        // You can still proceed with the transaction, but fraud detection may be limited
+        self.handleCollectionFailure(error)
+    }
+}
+```
+
+<Info>
+The session ID uniquely identifies this user session. Send this ID to your backend along with transaction details. Your backend must include the session ID when calling Kount's Risk API to get fraud scores.
+</Info>
+
+### With Analytics Tracking
+
+For enhanced fraud detection through behavioral analytics, extend `KountAnalyticsViewController`:
+
+```swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Generate session ID
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        // Collect data with analytics enabled
+        KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Collection with analytics successful")
+                print("Status: \(KountAnalyticsViewController.getKDataCollectionStatus() ?? "unknown")")
+                
+                // Proceed with transaction
+                self.processCheckout(sessionID: sessionID)
+            } else {
+                print("Collection failed: \(error?.localizedDescription ?? "Unknown error")")
+                if let error = error {
+                    print("Error details: \(KountAnalyticsViewController.getKDataCollectionError() ?? error)")
+                }
+            }
+        }
+    }
+    
+    func processCheckout(sessionID: String) {
+        // Send sessionID to your backend for processing
+        // Your backend calls Kount's Risk API with this sessionID
+    }
+}
+```
+
+<Note>
+To capture analytics data on iOS 13+, set your view controller's modal presentation style to `.fullScreen` when presenting modally. Analytics tracking requires the view controller to remain visible during user interaction.
+</Note>
+
+## Step 4: Handle the Response
+
+On your backend, use the session ID when calling Kount's Risk API:
+
+```swift
+// Example: Send to your backend
+func submitTransaction(sessionID: String) {
+    let transactionData: [String: Any] = [
+        "sessionId": sessionID,
+        "amount": 99.99,
+        "currency": "USD",
+        // ... other transaction details
+    ]
+    
+    // POST to your backend API
+    // Your backend includes sessionID when calling Kount
+}
+```
+
+Your backend should:
+1. Receive the session ID from your app
+2. Include the session ID in the request to Kount's Risk API
+3. Process the fraud score and make a decision
+4. Return the result to your app
+
+## Complete Working Example
+
+Here's a complete example showing configuration and collection:
+
+<CodeGroup>
+
+```swift AppDelegate.swift
+import UIKit
+import KountSDK
+
+@main
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    
+    func application(_ application: UIApplication, 
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        
+        // Configure Kount SDK
+        KDataCollector.shared.configure(
+            merchantID: "123456",  // Your merchant ID
+            environment: .test,
+            debug: true
+        )
+        
+        // Optional: Configure location collection
+        KDataCollector.shared.locationCollectorConfig = .requestPermission
+        
+        return true
+    }
+}
+```
+
+```swift CheckoutViewController.swift
+import UIKit
+import KountSDK
+
+protocol CheckoutViewControllerDelegate: AnyObject {
+    func didFinish(_ sender: CheckoutViewController)
+}
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    @IBOutlet weak var textView: UITextView?
+    weak var checkoutDelegate: CheckoutViewControllerDelegate?
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Generate session ID
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        textView?.text = "Collection Starting\n\n"
+        textView?.text.append("Session ID:\n\(sessionID)\n\n")
+        
+        // Collect with analytics
+        KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                self.textView?.text.append("Collection Successful")
+                print(KountAnalyticsViewController.getKDataCollectionStatus() as Any)
+                
+                // Send to backend
+                self.submitToBackend(sessionID: sessionID)
+            } else {
+                self.textView?.text.append("Collection Failed\n\n")
+                if let error = error {
+                    self.textView?.text.append(error.localizedDescription)
+                    print(KountAnalyticsViewController.getKDataCollectionError() as Any)
+                }
+            }
+        }
+    }
+    
+    func submitToBackend(sessionID: String) {
+        // Implement your backend API call here
+        print("Submitting session \(sessionID) to backend")
+    }
+    
+    @IBAction func done(_ sender: Any) {
+        checkoutDelegate?.didFinish(self)
+    }
+}
+```
+
+```swift MainViewController.swift
+import UIKit
+import KountSDK
+
+class MainViewController: KountAnalyticsViewController, CheckoutViewControllerDelegate {
+    
+    @IBOutlet weak var merchantLabel: UILabel?
+    @IBOutlet weak var environmentLabel: UILabel?
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Display configuration
+        merchantLabel?.text = KDataCollector.shared.merchantID
+        
+        switch KDataCollector.shared.environment {
+        case .test:
+            environmentLabel?.text = "Test"
+        case .production:
+            environmentLabel?.text = "Production"
+        default:
+            environmentLabel?.text = "Unknown"
+        }
+    }
+    
+    func didFinish(_ sender: CheckoutViewController) {
+        dismiss(animated: true, completion: nil)
+    }
+    
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        if segue.identifier == "Checkout" {
+            let navigationController = segue.destination
+            
+            // For iOS 13+, use fullScreen for analytics tracking
+            navigationController.modalPresentationStyle = .fullScreen
+            
+            if let controller = navigationController.children.first as? CheckoutViewController {
+                controller.checkoutDelegate = self
+            }
+        }
+    }
+}
+```
+
+</CodeGroup>
+
+## Configuration Options
+
+You can customize the SDK behavior with additional configuration:
+
+```swift
+// Environment selection
+KDataCollector.shared.environment = .production  // or .test
+
+// Debug logging
+KDataCollector.shared.debug = true
+
+// Location collection
+KDataCollector.shared.locationCollectorConfig = .requestPermission  // .skip, .passive, or .requestPermission
+
+// Collection timeout (in milliseconds)
+KDataCollector.shared.timeoutInMS = 10000  // Default is 10 seconds
+```
+
+See the [Configuration Guide](/guides/configuration) for all available options.
+
+## Testing Your Integration
+
+1. **Run in test mode**: Ensure you're using `.test` environment during development
+2. **Check collection status**: Use `getKDataCollectionStatus()` to verify successful collection
+3. **Verify session IDs**: Ensure unique session IDs are generated for each collection
+4. **Test error handling**: Simulate network failures and handle errors gracefully
+5. **Review backend integration**: Confirm your backend receives session IDs and calls Kount's API
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Integration Guides" icon="book" href="/guides/swift-integration">
+    Detailed integration guides for Swift and Objective-C with advanced patterns
+  </Card>
+  
+  <Card title="Analytics Tracking" icon="chart-line" href="/concepts/analytics-tracking">
+    Learn how to enable behavioral analytics for enhanced fraud detection
+  </Card>
+  
+  <Card title="Configuration Options" icon="gear" href="/guides/configuration">
+    Explore all SDK configuration options and best practices
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/kount">
+    Complete API documentation for all classes and methods
+  </Card>
+</CardGroup>
+
+## Common Issues
+
+<AccordionGroup>
+  <Accordion title="Session collection fails">
+    **Solutions:**
+    - Verify your merchant ID is correct
+    - Check internet connectivity
+    - Ensure you're using the correct environment (test vs production)
+    - Check debug logs for specific error messages
+    - Verify the SDK was properly configured in `AppDelegate`
+  </Accordion>
+  
+  <Accordion title="Analytics not tracking">
+    **Solutions:**
+    - Ensure your view controller extends `KountAnalyticsViewController`
+    - Set modal presentation style to `.fullScreen` for iOS 13+
+    - Verify `analyticsSwitch` is set to `true` in the collect call
+    - Check that user interactions are happening on the view controller
+  </Accordion>
+  
+  <Accordion title="Location permission not requested">
+    **Solutions:**
+    - Add location usage descriptions to Info.plist
+    - Set `locationCollectorConfig` to `.requestPermission`
+    - Request permission before data collection
+    - Verify location services are enabled on the device
+  </Accordion>
+</AccordionGroup>
+
+## Support
+
+Need help? Check out our [support resources](/resources/support) or contact Kount support at support@kount.com.
