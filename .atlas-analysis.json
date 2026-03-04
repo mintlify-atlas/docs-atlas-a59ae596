@@ -1,0 +1,150 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Kount iOS SDK",
+  "projectDescription": "Fraud detection and analytics SDK for iOS applications with device fingerprinting and user behavior tracking",
+  "theme": "aspen",
+  "primaryColor": "#046cd3",
+  "lightColor": "#1098c9",
+  "darkColor": "#0b2544",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/data-collection",
+              "concepts/session-management",
+              "concepts/analytics-tracking",
+              "concepts/environments"
+            ]
+          },
+          {
+            "group": "Integration Guides",
+            "pages": [
+              "guides/swift-integration",
+              "guides/objective-c-integration",
+              "guides/configuration",
+              "guides/analytics-events"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/custom-analytics",
+              "advanced/touch-tracking",
+              "advanced/location-services",
+              "advanced/debugging"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core Classes",
+            "pages": [
+              "api/kount",
+              "api/kdata-collector",
+              "api/kount-analytics-tracker",
+              "api/kount-analytics-view-controller"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "api/kount-configuration",
+              "api/kount-environment",
+              "api/location-collector-config"
+            ]
+          },
+          {
+            "group": "Analytics",
+            "pages": [
+              "api/touch-coordinate",
+              "api/button-session",
+              "api/slider-session"
+            ]
+          },
+          {
+            "group": "Protocols & Delegates",
+            "pages": [
+              "api/kount-configurable",
+              "api/analytics-servicing",
+              "api/kount-analytics-delegate",
+              "api/touch-event-handling"
+            ]
+          },
+          {
+            "group": "Enums & Constants",
+            "pages": [
+              "api/kdata-collector-status",
+              "api/touch-phases"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Resources",
+        "groups": [
+          {
+            "group": "Additional Resources",
+            "pages": [
+              "resources/examples",
+              "resources/migration-guide",
+              "resources/changelog",
+              "resources/support"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Device fingerprinting and data collection",
+    "User behavior analytics and touch tracking",
+    "Session management with unique identifiers",
+    "Real-time fraud detection integration",
+    "Location-based analytics",
+    "UI element interaction tracking",
+    "Support for both Swift and Objective-C",
+    "Configurable test and production environments"
+  ],
+  "publicApiSurface": [
+    "Kount.shared",
+    "KDataCollector.shared",
+    "KountAnalyticsTracker.shared",
+    "KountAnalyticsViewController",
+    "Kount.collectForSession(sessionID:completion:)",
+    "Kount.collect(_:analyticsSwitch:completion:)",
+    "KDataCollector.merchantID",
+    "KDataCollector.environment",
+    "KountAnalyticsTracker.startAnalytics(merchantId:sessionId:)",
+    "KountAnalyticsTracker.collectAndSubmit(completion:)",
+    "KountAnalyticsTracker.stopAnalytics()",
+    "KountAnalyticsTracker.register(viewController:)",
+    "KountEnvironment.test",
+    "KountEnvironment.production",
+    "KountConfiguration",
+    "KountConfigurationBuilder",
+    "LocationCollectorConfig",
+    "TouchCoordinate",
+    "ButtonSession",
+    "SliderSession",
+    "KountAnalyticsDelegate",
+    "KDataCollectorStatus",
+    "KountConfigurable",
+    "AnalyticsServicing",
+    "TouchEventHandling"
+  ]
+}
