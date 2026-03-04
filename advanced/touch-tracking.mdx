@@ -1,0 +1,336 @@
+---
+title: "Touch Tracking"
+description: "Implement custom touch event handling for behavioral fraud analysis"
+---
+
+## Overview
+
+Touch tracking captures user interaction patterns that help identify fraudulent behavior. The Kount iOS SDK provides the `TouchEventHandling` protocol and supporting structures to implement custom touch tracking logic.
+
+## TouchEventHandling Protocol
+
+Implement this protocol to create custom touch event handlers:
+
+```swift
+public protocol TouchEventHandling {
+    func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?)
+    func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?)
+    func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?)
+}
+```
+
+### Integration with UIViewController
+
+Override touch methods in your view controller:
+
+```swift
+class MyViewController: UIViewController, TouchEventHandling {
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        handleTouchBegan(touches, event: event)
+    }
+    
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        handleTouchMoved(touches, event: event)
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        handleTouchEnded(touches, event: event)
+    }
+    
+    // TouchEventHandling implementation
+    func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?) {
+        guard let touch = touches.first else { return }
+        let location = touch.location(in: view)
+        let coordinate = TouchCoordinate(
+            timestamp: Int64(Date().timeIntervalSince1970 * 1000),
+            xCoordinate: Float(location.x),
+            yCoordinate: Float(location.y)
+        )
+        KountAnalyticsTracker.shared.handleTouchBegan(touches, event: event)
+    }
+    
+    func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?) {
+        KountAnalyticsTracker.shared.handleTouchMoved(touches, event: event)
+    }
+    
+    func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?) {
+        KountAnalyticsTracker.shared.handleTouchEnded(touches, event: event)
+    }
+}
+```
+
+## TouchCoordinate Structure
+
+The `TouchCoordinate` structure captures precise touch data:
+
+```swift
+public struct TouchCoordinate {
+    public let timestamp: Int64      // Milliseconds since epoch
+    public let xCoordinate: Float    // Horizontal position
+    public let yCoordinate: Float    // Vertical position
+}
+```
+
+### Creating Touch Coordinates
+
+```swift
+let coordinate = TouchCoordinate(
+    timestamp: Int64(Date().timeIntervalSince1970 * 1000),
+    xCoordinate: Float(touchLocation.x),
+    yCoordinate: Float(touchLocation.y)
+)
+```
+
+<Info>
+Timestamps are in milliseconds since the Unix epoch for consistent cross-platform comparison.
+</Info>
+
+## TouchTrackingService
+
+The SDK provides a centralized service for touch tracking:
+
+```swift
+TouchTrackingService.shared.track(
+    touches: touches,
+    event: event,
+    phase: .began
+)
+```
+
+### Touch Phases
+
+```swift
+public enum TouchPhases: Int {
+    case began      // Touch started
+    case moved      // Touch moved across screen
+    case ended      // Touch completed
+    case cancelled  // Touch cancelled (e.g., by system interrupt)
+}
+```
+
+## Behavioral Analysis Use Cases
+
+Touch tracking data enables sophisticated fraud detection:
+
+<CardGroup cols={2}>
+  <Card title="Velocity Analysis" icon="gauge-high">
+    Detect unusually fast or slow touch patterns that indicate bot activity
+  </Card>
+  <Card title="Pressure Patterns" icon="hand-back-fist">
+    Analyze touch pressure and size to distinguish real users from emulators
+  </Card>
+  <Card title="Movement Trajectories" icon="route">
+    Track touch movement paths to identify scripted or automated behavior
+  </Card>
+  <Card title="Timing Analysis" icon="clock">
+    Measure dwell time and interaction timing for behavioral profiling
+  </Card>
+</CardGroup>
+
+## Advanced Implementation
+
+### Tracking Specific UI Elements
+
+Implement targeted tracking for critical UI components:
+
+```swift
+class SecureButton: UIButton {
+    private var touchStartTime: Int64 = 0
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        touchStartTime = Int64(Date().timeIntervalSince1970 * 1000)
+        
+        if let touch = touches.first {
+            let location = touch.location(in: self)
+            let coordinate = TouchCoordinate(
+                timestamp: touchStartTime,
+                xCoordinate: Float(location.x),
+                yCoordinate: Float(location.y)
+            )
+            // Record touch began
+        }
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        
+        guard let touch = touches.first else { return }
+        let endTime = Int64(Date().timeIntervalSince1970 * 1000)
+        let location = touch.location(in: self)
+        
+        let session = ButtonSession(
+            sessionId: UUID().uuidString,
+            title: self.title(for: .normal),
+            buttonType: self.buttonType,
+            tapBeginTimestamp: touchStartTime,
+            tapEndTimestamp: endTime,
+            isLongPressed: (endTime - touchStartTime) > 500,
+            coordinates: self.frame.origin,
+            dimensions: self.frame.size
+        )
+        
+        KountAnalyticsTracker.shared.recordButtonSession(session)
+    }
+}
+```
+
+### KountAnalyticsViewController
+
+Extend `KountAnalyticsViewController` for automatic touch tracking:
+
+```swift
+class MyFormViewController: KountAnalyticsViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Touch events are automatically tracked
+        self.isDebugMode = true
+    }
+}
+```
+
+<Note>
+`KountAnalyticsViewController` automatically implements touch tracking and text field monitoring. Use this base class for forms and critical user flows.
+</Note>
+
+## ButtonSession Structure
+
+Capture detailed button interaction data:
+
+```swift
+public struct ButtonSession {
+    public let sessionId: String
+    public let title: String?
+    public let buttonType: UIButton.ButtonType
+    public let tapBeginTimestamp: Int64
+    public let tapEndTimestamp: Int64
+    public let isLongPressed: Bool
+    public let coordinates: CGPoint
+    public let dimensions: CGSize
+}
+```
+
+## SliderSession Structure
+
+Track slider interactions for behavioral analysis:
+
+```swift
+public struct SliderSession {
+    public let sessionId: String
+    public let startValue: Float
+    public let endValue: Float
+    public let startCoordinates: CGPoint
+    public let endCoordinates: CGPoint
+    public let dimensions: CGSize
+    public let timestamp: Int64
+}
+```
+
+### Example Slider Tracking
+
+```swift
+class TrackedSlider: UISlider {
+    private var sessionId: String?
+    private var startValue: Float = 0
+    private var startCoordinates: CGPoint = .zero
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        sessionId = UUID().uuidString
+        startValue = self.value
+        if let touch = touches.first {
+            startCoordinates = touch.location(in: self)
+        }
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        
+        guard let sessionId = sessionId,
+              let touch = touches.first else { return }
+        
+        let session = SliderSession(
+            sessionId: sessionId,
+            startValue: startValue,
+            endValue: self.value,
+            startCoordinates: startCoordinates,
+            endCoordinates: touch.location(in: self),
+            dimensions: self.frame.size,
+            timestamp: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        
+        KountAnalyticsTracker.shared.recordSliderSession(session)
+    }
+}
+```
+
+## Privacy Considerations
+
+<Warning>
+Touch tracking collects behavioral biometric data. Ensure your privacy policy covers this data collection and complies with applicable regulations (GDPR, CCPA, etc.).
+</Warning>
+
+### Best Practices
+
+- Only track touch events on security-critical screens
+- Inform users about behavioral analysis in your privacy policy
+- Provide opt-out mechanisms where required by law
+- Avoid tracking sensitive input fields (passwords, PINs)
+- Minimize data retention periods
+
+## Performance Optimization
+
+<AccordionGroup>
+  <Accordion title="Reduce tracking frequency">
+    For `touchesMoved` events, consider sampling:
+    ```swift
+    private var lastTrackedTime: TimeInterval = 0
+    
+    func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?) {
+        let now = Date().timeIntervalSince1970
+        guard now - lastTrackedTime > 0.1 else { return } // Sample every 100ms
+        lastTrackedTime = now
+        // Track touch
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Batch touch data">
+    Accumulate touch coordinates and submit in batches:
+    ```swift
+    private var touchBuffer: [TouchCoordinate] = []
+    
+    func bufferTouch(_ coordinate: TouchCoordinate) {
+        touchBuffer.append(coordinate)
+        if touchBuffer.count >= 50 {
+            submitTouches(touchBuffer)
+            touchBuffer.removeAll()
+        }
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Use background processing">
+    Process touch data off the main thread:
+    ```swift
+    DispatchQueue.global(qos: .utility).async {
+        // Process and submit touch data
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Custom Analytics" icon="chart-line" href="/advanced/custom-analytics">
+    Learn about the AnalyticsServicing protocol and custom events
+  </Card>
+  <Card title="Debugging" icon="bug" href="/advanced/debugging">
+    Debug touch tracking and view collected data
+  </Card>
+</CardGroup>

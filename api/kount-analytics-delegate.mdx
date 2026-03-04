@@ -1,0 +1,243 @@
+---
+title: KountAnalyticsDelegate
+description: Delegate protocol for receiving analytics collection and tracking callbacks
+---
+
+The `KountAnalyticsDelegate` protocol provides optional callback methods to monitor analytics data collection and event tracking status. Implement this protocol to receive notifications about analytics operations.
+
+## Protocol Definition
+
+```swift
+@objc public protocol KountAnalyticsDelegate {
+    @objc optional func analyticsDidCollectData(_ success: Bool, error: Error?)
+    @objc optional func analyticsDidTrackEvent(_ eventType: String, success: Bool)
+}
+```
+
+## Characteristics
+
+- **Objective-C Compatible**: Marked with `@objc` for use in Objective-C code
+- **Optional Methods**: All methods are optional; implement only what you need
+- **Weak Reference**: The delegate property is typically held as a weak reference
+
+## Methods
+
+### analyticsDidCollectData(_:error:)
+
+```swift
+@objc optional func analyticsDidCollectData(_ success: Bool, error: Error?)
+```
+
+Called when analytics data collection and submission completes.
+
+**Parameters:**
+- `success`: `true` if data was collected and submitted successfully, `false` otherwise
+- `error`: An error object if the operation failed, `nil` on success
+
+**Example:**
+```swift
+func analyticsDidCollectData(_ success: Bool, error: Error?) {
+    if success {
+        print("Analytics data collected successfully")
+    } else {
+        print("Analytics collection failed: \(error?.localizedDescription ?? "Unknown error")")
+        // Handle error - perhaps retry or log for debugging
+    }
+}
+```
+
+### analyticsDidTrackEvent(_:success:)
+
+```swift
+@objc optional func analyticsDidTrackEvent(_ eventType: String, success: Bool)
+```
+
+Called when an analytics event is tracked.
+
+**Parameters:**
+- `eventType`: A string identifying the type of event that was tracked
+- `success`: `true` if the event was tracked successfully, `false` otherwise
+
+**Example:**
+```swift
+func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+    print("Event \(eventType) tracked: \(success ? "success" : "failure")")
+    
+    if !success {
+        // Handle tracking failure
+        logAnalyticsFailure(eventType: eventType)
+    }
+}
+```
+
+## Setting the Delegate
+
+You can set the delegate on either `KountAnalyticsTracker` or `KountAnalyticsViewController`:
+
+### Using KountAnalyticsTracker
+
+```swift
+import KountSDK
+
+class AnalyticsManager: KountAnalyticsDelegate {
+    func setupAnalytics() {
+        // Set the delegate
+        KountAnalyticsTracker.shared.delegate = self
+        
+        // Configure analytics
+        KountAnalyticsTracker.shared.startAnalytics(
+            merchantId: "123456",
+            sessionId: UUID().uuidString
+        )
+    }
+    
+    // MARK: - KountAnalyticsDelegate
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("Data collection successful")
+        } else {
+            print("Data collection failed: \(error?.localizedDescription ?? "Unknown")")
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Tracked \(eventType): \(success)")
+    }
+}
+```
+
+### Using KountAnalyticsViewController
+
+```swift
+import UIKit
+import KountSDK
+
+class MyViewController: KountAnalyticsViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Set self as delegate
+        delegate = self
+    }
+}
+
+extension MyViewController: KountAnalyticsDelegate {
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        // Handle collection result
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        // Handle event tracking
+    }
+}
+```
+
+## Complete Implementation Example
+
+```swift
+import KountSDK
+
+class AppAnalyticsCoordinator: KountAnalyticsDelegate {
+    static let shared = AppAnalyticsCoordinator()
+    
+    private var collectionAttempts = 0
+    private let maxRetries = 3
+    
+    private init() {
+        KountAnalyticsTracker.shared.delegate = self
+    }
+    
+    func startSession(merchantId: String, sessionId: String) {
+        KountAnalyticsTracker.shared.startAnalytics(
+            merchantId: merchantId,
+            sessionId: sessionId
+        )
+    }
+    
+    func submitData() {
+        KountAnalyticsTracker.shared.collectAndSubmit { [weak self] success, error in
+            // Delegate method will also be called
+        }
+    }
+    
+    // MARK: - KountAnalyticsDelegate
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            collectionAttempts = 0
+            notifySuccess()
+        } else {
+            handleCollectionFailure(error: error)
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        // Log event tracking for monitoring
+        if !success {
+            logToAnalyticsMonitoring("Event tracking failed: \(eventType)")
+        }
+    }
+    
+    // MARK: - Private Helpers
+    
+    private func handleCollectionFailure(error: Error?) {
+        collectionAttempts += 1
+        
+        if collectionAttempts < maxRetries {
+            // Retry after delay
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { [weak self] in
+                self?.submitData()
+            }
+        } else {
+            notifyFailure(error: error)
+        }
+    }
+    
+    private func notifySuccess() {
+        // Notify app that analytics submitted successfully
+        NotificationCenter.default.post(name: .analyticsSubmitted, object: nil)
+    }
+    
+    private func notifyFailure(error: Error?) {
+        // Notify app of failure
+        NotificationCenter.default.post(
+            name: .analyticsSubmissionFailed,
+            object: error
+        )
+    }
+    
+    private func logToAnalyticsMonitoring(_ message: String) {
+        // Send to your monitoring service
+        print("[Analytics Monitoring] \(message)")
+    }
+}
+
+// Notification names
+extension Notification.Name {
+    static let analyticsSubmitted = Notification.Name("analyticsSubmitted")
+    static let analyticsSubmissionFailed = Notification.Name("analyticsSubmissionFailed")
+}
+```
+
+## Use Cases
+
+1. **Error Monitoring**: Track analytics failures for debugging and monitoring
+2. **User Feedback**: Show UI indicators when data submission completes
+3. **Retry Logic**: Implement retry mechanisms for failed submissions
+4. **Analytics on Analytics**: Track the performance of your analytics system
+5. **Testing**: Verify analytics operations during development
+
+## Best Practices
+
+1. **Weak References**: Always use a weak reference when storing the delegate object
+2. **Thread Safety**: Delegate methods may be called on background threads; dispatch to main thread for UI updates
+3. **Error Handling**: Always check and handle the error parameter
+4. **Avoid Blocking**: Keep delegate method implementations lightweight
+5. **Testing**: Use delegate callbacks to verify analytics behavior in tests
+
+## Related
+
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main analytics tracker class
+- [KountAnalyticsViewController](/api/kount-analytics-view-controller) - Base view controller with analytics
+- [AnalyticsServicing](/api/analytics-servicing) - Core analytics service protocol

@@ -1,0 +1,233 @@
+---
+title: "Custom Analytics"
+description: "Implement custom analytics and event tracking beyond default SDK behavior"
+---
+
+## Overview
+
+The Kount iOS SDK provides powerful analytics capabilities that extend beyond automatic device data collection. Use the `AnalyticsServicing` protocol and custom event tracking to capture behavioral data specific to your application's user flows.
+
+## AnalyticsServicing Protocol
+
+Implement the `AnalyticsServicing` protocol to create custom analytics services:
+
+```swift
+public protocol AnalyticsServicing {
+    func recordTouch(_ coordinate: TouchCoordinate)
+    func recordButtonSession(_ session: ButtonSession)
+    func recordSliderSession(_ session: SliderSession)
+    func startTracking()
+    func stopTracking()
+    func collectAndSubmit(completion: @escaping (Result<Void, Error>) -> Void)
+}
+```
+
+### Recording Custom Touch Events
+
+Capture individual touch coordinates for behavioral analysis:
+
+```swift
+let touchCoordinate = TouchCoordinate(
+    timestamp: Int64(Date().timeIntervalSince1970 * 1000),
+    xCoordinate: Float(touch.location(in: view).x),
+    yCoordinate: Float(touch.location(in: view).y)
+)
+
+analyticsService.recordTouch(touchCoordinate)
+```
+
+### Recording Button Sessions
+
+Track button interactions with detailed session data:
+
+```swift
+let buttonSession = ButtonSession(
+    sessionId: UUID().uuidString,
+    title: button.title(for: .normal),
+    buttonType: button.buttonType,
+    tapBeginTimestamp: tapStartTime,
+    tapEndTimestamp: tapEndTime,
+    isLongPressed: isLongPress,
+    coordinates: button.frame.origin,
+    dimensions: button.frame.size
+)
+
+analyticsService.recordButtonSession(buttonSession)
+```
+
+### Recording Slider Sessions
+
+Capture slider interaction data:
+
+```swift
+let sliderSession = SliderSession(
+    sessionId: UUID().uuidString,
+    startValue: slider.minimumValue,
+    endValue: slider.value,
+    startCoordinates: startPoint,
+    endCoordinates: endPoint,
+    dimensions: slider.frame.size,
+    timestamp: Int64(Date().timeIntervalSince1970 * 1000)
+)
+
+analyticsService.recordSliderSession(sliderSession)
+```
+
+## KountConfigurable Protocol
+
+Implement custom configurations for your analytics implementation:
+
+```swift
+public protocol KountConfigurable {
+    var merchantId: String { get }
+    var sessionId: String { get }
+    var isDebugMode: Bool { get }
+}
+```
+
+### Example Configuration
+
+```swift
+struct MyAnalyticsConfig: KountConfigurable {
+    var merchantId: String = "123456"
+    var sessionId: String = UUID().uuidString
+    var isDebugMode: Bool = false
+}
+
+let config = MyAnalyticsConfig()
+KountAnalyticsTracker.shared.configure(config)
+```
+
+## Analytics Lifecycle Management
+
+### Starting Tracking
+
+Initiate analytics tracking when your session begins:
+
+```swift
+KountAnalyticsTracker.shared.startAnalytics(
+    merchantId: "123456",
+    sessionId: sessionId
+)
+```
+
+<Note>
+Call `startTracking()` at the beginning of critical user flows where you want to capture behavioral data.
+</Note>
+
+### Stopping Tracking
+
+Stop analytics collection when appropriate:
+
+```swift
+KountAnalyticsTracker.shared.stopAnalytics()
+```
+
+### Manual Data Submission
+
+Manually trigger data collection and submission:
+
+```swift
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    if success {
+        print("Analytics data submitted successfully")
+    } else if let error = error {
+        print("Submission error: \(error.localizedDescription)")
+    }
+}
+```
+
+<Warning>
+Manual submission should only be used when you need fine-grained control over data transmission timing. The SDK handles automatic submission in most cases.
+</Warning>
+
+## KountAnalyticsDelegate
+
+Implement the delegate protocol to receive analytics callbacks:
+
+```swift
+@objc public protocol KountAnalyticsDelegate {
+    @objc optional func analyticsDidCollectData(_ success: Bool, error: Error?)
+    @objc optional func analyticsDidTrackEvent(_ eventType: String, success: Bool)
+}
+```
+
+### Example Implementation
+
+```swift
+class MyViewController: UIViewController, KountAnalyticsDelegate {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        KountAnalyticsTracker.shared.delegate = self
+    }
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("Data collection completed")
+        } else {
+            print("Collection failed: \(error?.localizedDescription ?? "Unknown error")")
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Event \(eventType) tracked: \(success)")
+    }
+}
+```
+
+## Custom Events with AnalyticsEvent
+
+Create custom analytics events for specific business logic:
+
+```swift
+let event = AnalyticsEvent(
+    eventType: "checkout_started",
+    parameters: [
+        "cart_value": 99.99,
+        "item_count": 3,
+        "payment_method": "credit_card"
+    ]
+)
+
+await KountAnalyticsTracker.shared.trackEvent(event)
+```
+
+<Info>
+The `trackEvent` method is marked with `@MainActor`, so it must be called from the main thread or within an async context.
+</Info>
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="When to use custom analytics">
+    - Tracking specific user journeys (checkout, login, registration)
+    - Capturing interaction patterns with critical UI elements
+    - Monitoring custom business events that impact fraud risk
+    - A/B testing different UX flows
+  </Accordion>
+  
+  <Accordion title="Performance considerations">
+    - Batch analytics events when possible
+    - Avoid tracking every touch event unless necessary
+    - Use `collectAndSubmit()` strategically to control network usage
+    - Consider user privacy and data minimization
+  </Accordion>
+  
+  <Accordion title="Data quality">
+    - Ensure session IDs are unique and consistent
+    - Include relevant context in custom event parameters
+    - Test analytics in debug mode before production deployment
+    - Monitor delegate callbacks for collection failures
+  </Accordion>
+</AccordionGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Touch Tracking" icon="hand-pointer" href="/advanced/touch-tracking">
+    Learn about implementing custom touch event handlers
+  </Card>
+  <Card title="Debugging" icon="bug" href="/advanced/debugging">
+    Debug analytics collection and troubleshoot issues
+  </Card>
+</CardGroup>

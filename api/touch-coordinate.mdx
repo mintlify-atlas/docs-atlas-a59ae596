@@ -1,0 +1,79 @@
+---
+title: TouchCoordinate
+description: A struct that represents a single touch point coordinate with timestamp information for user interaction tracking.
+---
+
+`TouchCoordinate` is a struct that captures a single touch event's spatial and temporal data. It stores the x and y coordinates of a touch along with a timestamp, enabling detailed tracking of user interactions on the screen.
+
+## Properties
+
+<ResponseField name="timestamp" type="Int64" required>
+  The epoch timestamp (in milliseconds) when the touch event occurred.
+</ResponseField>
+
+<ResponseField name="xCoordinate" type="Float" required>
+  The horizontal position of the touch point on the screen.
+</ResponseField>
+
+<ResponseField name="yCoordinate" type="Float" required>
+  The vertical position of the touch point on the screen.
+</ResponseField>
+
+## Initializer
+
+```swift
+init(
+    timestamp: Int64,
+    xCoordinate: Float,
+    yCoordinate: Float
+)
+```
+
+Creates a new `TouchCoordinate` instance with the specified timestamp and coordinates.
+
+### Parameters
+
+- `timestamp`: The epoch timestamp in milliseconds when the touch occurred
+- `xCoordinate`: The x-coordinate of the touch point
+- `yCoordinate`: The y-coordinate of the touch point
+
+## Usage
+
+`TouchCoordinate` is used with the `recordTouch(_:)` method of the `AnalyticsServicing` protocol to track individual touch events. This enables behavioral analytics by capturing detailed information about how users interact with your app's interface.
+
+### Example
+
+```swift
+import KountSDK
+
+// Capture a touch event from a UITouch object
+func handleTouch(_ touch: UITouch, in view: UIView) {
+    let location = touch.location(in: view)
+    let timestamp = Int64(Date().timeIntervalSince1970 * 1000)
+    
+    let touchCoordinate = TouchCoordinate(
+        timestamp: timestamp,
+        xCoordinate: Float(location.x),
+        yCoordinate: Float(location.y)
+    )
+    
+    // Record the touch coordinate for analytics
+    let tracker = KountAnalyticsTracker.shared
+    // Using the AnalyticsServicing protocol method
+    // analyticsService.recordTouch(touchCoordinate)
+}
+
+// Example with manual values
+let coordinate = TouchCoordinate(
+    timestamp: 1678901234567,
+    xCoordinate: 150.5,
+    yCoordinate: 300.75
+)
+```
+
+## See Also
+
+- [AnalyticsServicing](/api/analytics-servicing) - Protocol that defines the `recordTouch(_:)` method
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main class for analytics tracking
+- [ButtonSession](/api/button-session) - For tracking button interaction sessions
+- [SliderSession](/api/slider-session) - For tracking slider interaction sessions

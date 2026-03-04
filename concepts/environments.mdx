@@ -1,0 +1,525 @@
+---
+title: Environments
+description: Understanding test and production environments in the Kount iOS SDK
+---
+
+The Kount iOS SDK supports two environments: **Test** and **Production**. Properly configuring and switching between environments ensures your data goes to the right place during development, testing, and production release.
+
+## Environment Overview
+
+The SDK uses the `KountEnvironment` enum to distinguish between environments:
+
+```swift
+public enum KountEnvironment: Int {
+    case test        // Development and testing
+    case production  // Live production app
+}
+```
+
+Each environment:
+- Uses different Kount server endpoints
+- Maintains separate data stores
+- Allows isolated testing without affecting production data
+- Has distinct analytics URLs
+
+## Test Environment
+
+The test environment is for development and quality assurance.
+
+### When to Use Test
+
+<CardGroup cols={2}>
+  <Card title="Development" icon="code">
+    Use during active development and feature implementation.
+  </Card>
+  
+  <Card title="QA Testing" icon="vial">
+    Use for quality assurance and integration testing.
+  </Card>
+  
+  <Card title="Staging" icon="flask">
+    Use in staging or pre-production environments.
+  </Card>
+  
+  <Card title="Demos" icon="presentation">
+    Use for demonstrations and proof-of-concept work.
+  </Card>
+</CardGroup>
+
+### Configuring Test Environment
+
+```swift AppDelegate.swift
+import KountSDK
+
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+    
+    // Configure for test environment
+    KDataCollector.shared.environment = .test
+    KDataCollector.shared.merchantID = "900900" // Test merchant ID
+    KDataCollector.shared.debug = true
+    
+    // Set analytics environment to match
+    KountAnalyticsViewController().setEnvironmentForAnalytics(.test)
+    
+    return true
+}
+```
+
+### Test Environment Characteristics
+
+<Info>
+**Test environment benefits:**
+- No impact on production fraud detection models
+- Safe for unlimited testing and experimentation
+- Full API functionality without production risk
+- Easier debugging with test data isolation
+</Info>
+
+## Production Environment
+
+The production environment is for your live app in the App Store.
+
+### When to Use Production
+
+<Warning>
+**Only use production environment when:**
+- Your app is released to the App Store
+- You're processing real customer transactions
+- You've completed all testing and QA
+- Your Kount integration is fully validated
+</Warning>
+
+### Configuring Production Environment
+
+```swift AppDelegate.swift
+import KountSDK
+
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+    
+    // Configure for production environment
+    KDataCollector.shared.environment = .production
+    KDataCollector.shared.merchantID = "YOUR_PRODUCTION_MERCHANT_ID"
+    KDataCollector.shared.debug = false // Disable debug logging
+    
+    // Set analytics environment to match
+    KountAnalyticsViewController().setEnvironmentForAnalytics(.production)
+    
+    return true
+}
+```
+
+### Production Environment Requirements
+
+<Steps>
+  <Step title="Obtain Production Merchant ID">
+    Contact Kount support to receive your production merchant ID. Never use test merchant IDs in production.
+  </Step>
+  
+  <Step title="Disable Debug Mode">
+    Turn off debug logging to reduce console noise and potential performance impact.
+    
+    ```swift
+    KDataCollector.shared.debug = false
+    ```
+  </Step>
+  
+  <Step title="Verify Environment Sync">
+    Ensure analytics and data collection use the same environment.
+    
+    ```swift
+    let dataEnv = KDataCollector.shared.environment
+    KountAnalyticsViewController().setEnvironmentForAnalytics(dataEnv)
+    ```
+  </Step>
+  
+  <Step title="Test in TestFlight">
+    Validate production configuration in TestFlight before App Store release.
+  </Step>
+</Steps>
+
+## Switching Environments
+
+### Configuration-Based Switching
+
+Use build configurations to automatically select the environment:
+
+```swift AppDelegate.swift
+import KountSDK
+
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+    
+    // Automatically select environment based on build configuration
+    #if DEBUG
+        configureTestEnvironment()
+    #else
+        configureProductionEnvironment()
+    #endif
+    
+    return true
+}
+
+private func configureTestEnvironment() {
+    KDataCollector.shared.environment = .test
+    KDataCollector.shared.merchantID = "900900"
+    KDataCollector.shared.debug = true
+    
+    KountAnalyticsViewController().setEnvironmentForAnalytics(.test)
+    
+    print("✅ Kount SDK configured for TEST environment")
+}
+
+private func configureProductionEnvironment() {
+    KDataCollector.shared.environment = .production
+    KDataCollector.shared.merchantID = "YOUR_PRODUCTION_MERCHANT_ID"
+    KDataCollector.shared.debug = false
+    
+    KountAnalyticsViewController().setEnvironmentForAnalytics(.production)
+    
+    print("✅ Kount SDK configured for PRODUCTION environment")
+}
+```
+
+### Scheme-Based Configuration
+
+Create separate Xcode schemes for different environments:
+
+1. **Debug Scheme**: Automatically sets test environment
+2. **Release Scheme**: Automatically sets production environment
+3. **Staging Scheme**: Uses test environment with production-like data
+
+```swift
+// Read environment from Info.plist
+if let environmentString = Bundle.main.object(forInfoDictionaryKey: "KountEnvironment") as? String {
+    switch environmentString {
+    case "test":
+        KDataCollector.shared.environment = .test
+    case "production":
+        KDataCollector.shared.environment = .production
+    default:
+        KDataCollector.shared.environment = .test
+    }
+}
+```
+
+### Runtime Environment Switching
+
+For testing purposes, you can switch environments at runtime:
+
+```swift
+// Switch to production
+KDataCollector.shared.environment = .production
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.production)
+
+// Switch back to test
+KDataCollector.shared.environment = .test
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.test)
+```
+
+<Warning>
+**Caution**: Runtime switching should only be used for testing. Production apps should have their environment set once at launch.
+</Warning>
+
+## Environment-Specific Configuration
+
+### Using Configuration Builder
+
+The modern SDK configuration approach supports environment selection:
+
+```swift
+import KountSDK
+
+// Configure for test
+let testConfig = KountConfiguration(
+    merchantID: "900900",
+    environment: .test,
+    locationCollectorConfig: .requestPermission,
+    timeoutInMS: 10000,
+    debug: true
+)
+
+// Configure for production
+let productionConfig = KountConfiguration(
+    merchantID: "YOUR_PRODUCTION_MERCHANT_ID",
+    environment: .production,
+    locationCollectorConfig: .passive,
+    timeoutInMS: 15000,
+    debug: false
+)
+
+// Apply configuration
+#if DEBUG
+    Kount.shared.configure { _ in
+        KountConfigurationBuilder(baseConfig: testConfig)
+    }
+#else
+    Kount.shared.configure { _ in
+        KountConfigurationBuilder(baseConfig: productionConfig)
+    }
+#endif
+```
+
+### Using Builder Pattern
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("YOUR_MERCHANT_ID")
+        .withEnvironment(.production)
+        .withDebugMode(false)
+        .withLocationConfig(.passive)
+        .withTimeout(15000)
+}
+```
+
+## Verifying Current Environment
+
+Always verify which environment is active:
+
+```swift
+// Check data collector environment
+let currentEnvironment = KDataCollector.shared.environment
+
+switch currentEnvironment {
+case .test:
+    print("Running in TEST environment")
+case .production:
+    print("Running in PRODUCTION environment")
+}
+
+// Display in UI for verification
+let environmentLabel = UILabel()
+switch currentEnvironment {
+case .test:
+    environmentLabel.text = "Test"
+    environmentLabel.textColor = .orange
+case .production:
+    environmentLabel.text = "Production"
+    environmentLabel.textColor = .green
+}
+```
+
+### Environment Verification View Controller
+
+```swift ViewController.swift
+import UIKit
+import KountSDK
+
+class ViewController: KountAnalyticsViewController {
+    
+    @IBOutlet weak var merchantLabel: UILabel?
+    @IBOutlet weak var environmentLabel: UILabel?
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Display merchant ID
+        merchantLabel?.text = KDataCollector.shared.merchantID
+        
+        // Display environment
+        switch KDataCollector.shared.environment {
+        case .test:
+            environmentLabel?.text = "Test"
+            environmentLabel?.textColor = .systemOrange
+        case .production:
+            environmentLabel?.text = "Production"
+            environmentLabel?.textColor = .systemGreen
+        @unknown default:
+            environmentLabel?.text = "Unknown"
+            environmentLabel?.textColor = .systemRed
+        }
+    }
+}
+```
+
+## Analytics Environment URLs
+
+Each environment uses a different analytics URL:
+
+```swift
+// Access environment-specific URL
+let analyticsURL = KDataCollector.shared.environment.formAnalyticsURL
+
+print("Analytics URL: \(analyticsURL)")
+// Test: https://test.kount.net/...
+// Production: https://ssl.kount.net/...
+```
+
+The SDK handles URL selection automatically—you don't need to manage URLs manually.
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Never hardcode environments" icon="code">
+    Use build configurations or feature flags instead of hardcoding environment values.
+    
+    ```swift
+    // ❌ Bad: Hardcoded
+    KDataCollector.shared.environment = .test
+    
+    // ✅ Good: Configuration-based
+    #if DEBUG
+        KDataCollector.shared.environment = .test
+    #else
+        KDataCollector.shared.environment = .production
+    #endif
+    ```
+  </Accordion>
+  
+  <Accordion title="Match analytics environment" icon="link">
+    Always ensure analytics environment matches data collector environment.
+    
+    ```swift
+    let environment = KDataCollector.shared.environment
+    KountAnalyticsViewController().setEnvironmentForAnalytics(environment)
+    ```
+  </Accordion>
+  
+  <Accordion title="Use test merchant IDs in test" icon="shield-check">
+    Never use production merchant IDs in test environment, and vice versa.
+    
+    ```swift
+    let merchantID: String
+    
+    switch KDataCollector.shared.environment {
+    case .test:
+        merchantID = "900900" // Test merchant ID
+    case .production:
+        merchantID = "YOUR_PROD_ID" // Production merchant ID
+    }
+    
+    KDataCollector.shared.merchantID = merchantID
+    ```
+  </Accordion>
+  
+  <Accordion title="Disable debug in production" icon="bug-slash">
+    Always disable debug mode for App Store releases.
+    
+    ```swift
+    #if DEBUG
+        KDataCollector.shared.debug = true
+    #else
+        KDataCollector.shared.debug = false
+    #endif
+    ```
+  </Accordion>
+  
+  <Accordion title="Verify before release" icon="clipboard-check">
+    Create a pre-release checklist to verify environment configuration.
+    
+    **Release Checklist:**
+    - [ ] Environment set to `.production`
+    - [ ] Production merchant ID configured
+    - [ ] Debug mode disabled
+    - [ ] Analytics environment matches
+    - [ ] Tested in TestFlight
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting
+
+### Issue: Data not appearing in Kount portal
+
+**Solution**: Verify environment and merchant ID match between app and portal.
+
+```swift
+print("SDK Environment: \(KDataCollector.shared.environment)")
+print("Merchant ID: \(KDataCollector.shared.merchantID)")
+
+// Ensure these match your Kount portal credentials
+```
+
+### Issue: Wrong environment in production
+
+**Solution**: Check build configuration and scheme settings.
+
+```swift
+// Add assertion in AppDelegate to catch misconfigurations
+func application(_ application: UIApplication,
+                 didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+    
+    #if !DEBUG
+        // Assert production environment in release builds
+        assert(KDataCollector.shared.environment == .production,
+               "Production build must use production environment!")
+    #endif
+    
+    return true
+}
+```
+
+### Issue: Mixed environment configuration
+
+**Solution**: Ensure data collector and analytics use the same environment.
+
+```swift
+// Verify environments match
+let dataEnvironment = KDataCollector.shared.environment
+print("Data collector environment: \(dataEnvironment)")
+
+// Explicitly sync analytics environment
+KountAnalyticsViewController().setEnvironmentForAnalytics(dataEnvironment)
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(dataEnvironment)
+```
+
+## Testing Environment Configuration
+
+Create unit tests to verify environment configuration:
+
+```swift KountConfigTests.swift
+import XCTest
+@testable import YourApp
+import KountSDK
+
+class KountConfigTests: XCTestCase {
+    
+    func testDebugEnvironment() {
+        // Verify test environment in debug builds
+        #if DEBUG
+            XCTAssertEqual(KDataCollector.shared.environment, .test)
+            XCTAssertTrue(KDataCollector.shared.debug)
+        #endif
+    }
+    
+    func testReleaseEnvironment() {
+        // Verify production environment in release builds
+        #if !DEBUG
+            XCTAssertEqual(KDataCollector.shared.environment, .production)
+            XCTAssertFalse(KDataCollector.shared.debug)
+        #endif
+    }
+    
+    func testAnalyticsEnvironmentMatches() {
+        // Ensure analytics environment matches data collector
+        let dataEnv = KDataCollector.shared.environment
+        
+        // Analytics should be set to match
+        KountAnalyticsViewController().setEnvironmentForAnalytics(dataEnv)
+        
+        // Verify with a test collection
+        let expectation = self.expectation(description: "Environment matches")
+        
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        KDataCollector.shared.collect(sessionID, analyticsSwitch: true) { _, success, _ in
+            XCTAssertTrue(success)
+            expectation.fulfill()
+        }
+        
+        waitForExpectations(timeout: 10)
+    }
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    See a complete setup example with environment configuration
+  </Card>
+  
+  <Card title="Data Collection" icon="database" href="/concepts/data-collection">
+    Learn about the data collection process
+  </Card>
+</CardGroup>

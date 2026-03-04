@@ -1,0 +1,246 @@
+---
+title: Data Collection
+description: Learn how Kount collects device fingerprint data to power fraud detection
+---
+
+The Kount iOS SDK collects device data and behavioral signals that help identify fraudulent transactions. This page explains what data is collected, how the collection process works, and best practices for implementation.
+
+## What Data is Collected
+
+The SDK collects three categories of device information:
+
+### System Information
+Device and operating system details including:
+- Device model and OS version
+- Screen dimensions and total memory
+- Language, country, and timezone settings
+- SDK version and type
+
+### Fingerprint Data
+Unique device identifiers:
+- Device cookie (persistent identifier)
+- Vendor ID (IDFV)
+- Cookie UID for session tracking
+- Jailbreak detection status
+
+### Location Data (Optional)
+Geographic information when permissions are granted:
+- GPS coordinates (latitude/longitude)
+- Reverse geocoded address (city, state, country, postal code)
+- Location timestamp and accuracy
+
+All collected data is represented by keys in the `KDataCollectorKeys.Internal` structure:
+
+```swift
+// Key examples from the SDK
+KDataCollectorKeys.Internal.merchantID
+KDataCollectorKeys.Internal.sessionID
+KDataCollectorKeys.Internal.mobileModel
+KDataCollectorKeys.Internal.osVersion
+KDataCollectorKeys.Internal.locationLatitude
+KDataCollectorKeys.Internal.isJailbroken
+```
+
+## How Collection Works
+
+The data collection process follows these steps:
+
+<Steps>
+  <Step title="Configure the SDK">
+    Initialize the SDK with your merchant ID and environment settings.
+  </Step>
+  
+  <Step title="Generate Session ID">
+    Create a unique session ID for the transaction (typically a UUID without hyphens).
+  </Step>
+  
+  <Step title="Call collect()">
+    Invoke the collection method, which runs three parallel collectors:
+    - **System Collector**: Gathers device and OS information
+    - **Fingerprint Collector**: Retrieves device identifiers
+    - **Location Collector**: Collects GPS data (based on configuration)
+  </Step>
+  
+  <Step title="Data Submission">
+    The SDK automatically submits collected data to Kount servers.
+  </Step>
+  
+  <Step title="Receive Status">
+    Handle the completion callback to verify collection success.
+  </Step>
+</Steps>
+
+### Collection Timing
+
+Each data point tracks its collection time in milliseconds:
+
+```swift
+// Elapsed time keys for performance monitoring
+KDataCollectorKeys.Internal.mobileModelElapsedTime
+KDataCollectorKeys.Internal.locationCollectorElapsedTime
+KDataCollectorKeys.Internal.systemCollectorElapsedTime
+```
+
+## When to Trigger Collection
+
+<Warning>
+Always collect data **before** submitting a transaction for risk evaluation.
+</Warning>
+
+Trigger data collection at these key moments:
+
+- **Checkout Flow**: When the user begins the checkout process
+- **Account Creation**: During new user registration
+- **Login Events**: When users authenticate (especially for high-value accounts)
+- **Profile Changes**: Before updating sensitive account information
+- **Payment Method Addition**: When users add new payment instruments
+
+### Example Implementation
+
+```swift CheckoutViewController.swift
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Generate unique session ID
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        // Collect data with analytics enabled
+        self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Collection successful for session: \(sessionID)")
+                // Proceed with transaction
+            } else {
+                print("Collection failed: \(error?.localizedDescription ?? "Unknown")")
+                // Handle error appropriately
+            }
+        }
+    }
+}
+```
+
+## Collection Status Tracking
+
+Monitor the collection process using `KDataCollectorStatus`:
+
+```swift
+public enum KDataCollectorStatus: Int {
+    case notStarted      // Collection hasn't begun
+    case started         // Collection in progress
+    case completed       // Successfully collected and submitted
+    case failedWithError // Failed with specific error
+    case failedWithoutError // Failed without detailed error
+}
+```
+
+### Checking Status
+
+```swift
+let status = KountAnalyticsViewController.getKDataCollectionStatus()
+let error = KountAnalyticsViewController.getKDataCollectionError()
+
+print("Collection status: \(status ?? "unknown")")
+if let error = error {
+    print("Error details: \(error.localizedDescription)")
+}
+```
+
+## Data Privacy and Security
+
+### Privacy Considerations
+
+<Info>
+The Kount SDK does **not** collect:
+- Personal identification information (PII) like names or addresses
+- Payment card numbers or CVV codes
+- Passwords or authentication credentials
+- Contact lists, photos, or other personal content
+</Info>
+
+### Location Permission Handling
+
+Configure location collection based on your privacy requirements:
+
+```swift
+// Skip location collection entirely
+KDataCollector.shared.locationCollectorConfig = .skip
+
+// Use existing location if available (no permission request)
+KDataCollector.shared.locationCollectorConfig = .passive
+
+// Request location permission from user
+KDataCollector.shared.locationCollectorConfig = .requestPermission
+```
+
+Add the required key to your `Info.plist` when collecting location:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We use your location to verify your identity and prevent fraud.</string>
+```
+
+### Soft Errors
+
+The SDK gracefully handles missing data with soft errors:
+
+```swift
+KDataCollectorKeys.SoftError.passivelySkipped  // Location passively unavailable
+KDataCollectorKeys.SoftError.permissionDenied  // User denied permission
+KDataCollectorKeys.SoftError.timeout           // Collection exceeded timeout
+KDataCollectorKeys.SoftError.serviceUnavailable // System service unavailable
+```
+
+Soft errors don't prevent data submission—the SDK sends available data and flags what couldn't be collected.
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Collect Early" icon="clock">
+    Start collection when the user enters your checkout or registration flow, not at the final submit button. This ensures data is ready when needed.
+  </Card>
+  
+  <Card title="Unique Session IDs" icon="fingerprint">
+    Generate a fresh UUID for each transaction. Never reuse session IDs across different transactions or users.
+  </Card>
+  
+  <Card title="Handle Errors Gracefully" icon="triangle-exclamation">
+    Don't block transactions if collection fails. Log errors for investigation but allow legitimate users to proceed.
+  </Card>
+  
+  <Card title="Test Thoroughly" icon="flask">
+    Use the test environment during development. Verify collection works across different iOS versions and device types.
+  </Card>
+</CardGroup>
+
+## Accessing Collected Data
+
+Retrieve the collected device data for debugging or logging:
+
+```swift
+let deviceData = KDataCollector.shared.deviceDataForAnalytics
+print("Device data: \(deviceData)")
+
+// Access specific fields
+if let model = deviceData[KDataCollectorKeys.Internal.mobileModel] {
+    print("Device model: \(model)")
+}
+```
+
+<Warning>
+Device data is for debugging purposes only. Never send sensitive device information to your own servers or log it in production.
+</Warning>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Session Management" icon="id-card" href="/concepts/session-management">
+    Learn how to properly generate and manage session IDs
+  </Card>
+  
+  <Card title="Analytics Tracking" icon="chart-line" href="/concepts/analytics-tracking">
+    Discover how behavioral analytics enhance fraud detection
+  </Card>
+</CardGroup>

@@ -1,0 +1,200 @@
+---
+title: AnalyticsServicing
+description: Protocol defining the core analytics tracking and submission methods
+---
+
+The `AnalyticsServicing` protocol defines the interface for recording user interactions and managing analytics data collection. This protocol abstracts the analytics functionality, making it easier to test and mock analytics behavior.
+
+## Protocol Definition
+
+```swift
+public protocol AnalyticsServicing {
+    func recordTouch(_ coordinate: TouchCoordinate)
+    func recordButtonSession(_ session: ButtonSession)
+    func recordSliderSession(_ session: SliderSession)
+    func startTracking()
+    func stopTracking()
+    func collectAndSubmit(completion: @escaping (Result<Void, Error>) -> Void)
+}
+```
+
+## Methods
+
+### recordTouch(_:)
+
+```swift
+func recordTouch(_ coordinate: TouchCoordinate)
+```
+
+Records a touch coordinate event.
+
+**Parameters:**
+- `coordinate`: A `TouchCoordinate` containing timestamp and x/y coordinates
+
+**Usage:**
+```swift
+let touch = TouchCoordinate(
+    timestamp: Date().timeIntervalSince1970 as Int64 * 1000,
+    xCoordinate: 150.0,
+    yCoordinate: 300.0
+)
+analyticsService.recordTouch(touch)
+```
+
+### recordButtonSession(_:)
+
+```swift
+func recordButtonSession(_ session: ButtonSession)
+```
+
+Records a button interaction session with detailed tap information.
+
+**Parameters:**
+- `session`: A `ButtonSession` containing tap timing, location, and button details
+
+**Usage:**
+```swift
+let buttonSession = ButtonSession(
+    sessionId: UUID().uuidString,
+    title: "Submit",
+    buttonType: .system,
+    tapBeginTimestamp: tapStartTime,
+    tapEndTimestamp: tapEndTime,
+    isLongPressed: false,
+    coordinates: CGPoint(x: 100, y: 200),
+    dimensions: CGSize(width: 120, height: 44)
+)
+analyticsService.recordButtonSession(buttonSession)
+```
+
+### recordSliderSession(_:)
+
+```swift
+func recordSliderSession(_ session: SliderSession)
+```
+
+Records a slider interaction session capturing value changes.
+
+**Parameters:**
+- `session`: A `SliderSession` containing start/end values and coordinates
+
+**Usage:**
+```swift
+let sliderSession = SliderSession(
+    sessionId: UUID().uuidString,
+    startValue: 0.0,
+    endValue: 0.75,
+    startCoordinates: CGPoint(x: 50, y: 100),
+    endCoordinates: CGPoint(x: 250, y: 100),
+    dimensions: CGSize(width: 300, height: 31),
+    timestamp: Date().timeIntervalSince1970 as Int64 * 1000
+)
+analyticsService.recordSliderSession(sliderSession)
+```
+
+### startTracking()
+
+```swift
+func startTracking()
+```
+
+Begins analytics tracking. Call this method to start collecting user interaction data.
+
+**Usage:**
+```swift
+analyticsService.startTracking()
+```
+
+### stopTracking()
+
+```swift
+func stopTracking()
+```
+
+Stops analytics tracking. Call this method to pause data collection.
+
+**Usage:**
+```swift
+analyticsService.stopTracking()
+```
+
+### collectAndSubmit(completion:)
+
+```swift
+func collectAndSubmit(completion: @escaping (Result<Void, Error>) -> Void)
+```
+
+Collects all recorded analytics data and submits it to Kount servers.
+
+**Parameters:**
+- `completion`: Closure called when submission completes, receives a `Result` indicating success or failure
+
+**Usage:**
+```swift
+analyticsService.collectAndSubmit { result in
+    switch result {
+    case .success:
+        print("Analytics submitted successfully")
+    case .failure(let error):
+        print("Analytics submission failed: \(error.localizedDescription)")
+    }
+}
+```
+
+## When to Implement
+
+You typically don't need to implement this protocol yourself. The SDK provides `KountAnalyticsTracker` which conforms to `AnalyticsServicing`. However, you may want to implement it for:
+
+1. **Unit Testing**: Create a mock implementation for testing code that depends on analytics
+2. **Custom Analytics**: Build a custom analytics layer that wraps or extends Kount's functionality
+3. **Analytics Abstraction**: Abstract analytics behind this protocol to switch between different analytics providers
+
+## Example Implementation
+
+Here's a mock implementation for testing:
+
+```swift
+class MockAnalyticsService: AnalyticsServicing {
+    var recordedTouches: [TouchCoordinate] = []
+    var recordedButtons: [ButtonSession] = []
+    var recordedSliders: [SliderSession] = []
+    var isTracking = false
+    
+    func recordTouch(_ coordinate: TouchCoordinate) {
+        recordedTouches.append(coordinate)
+    }
+    
+    func recordButtonSession(_ session: ButtonSession) {
+        recordedButtons.append(session)
+    }
+    
+    func recordSliderSession(_ session: SliderSession) {
+        recordedSliders.append(session)
+    }
+    
+    func startTracking() {
+        isTracking = true
+    }
+    
+    func stopTracking() {
+        isTracking = false
+    }
+    
+    func collectAndSubmit(completion: @escaping (Result<Void, Error>) -> Void) {
+        // Simulate successful submission
+        completion(.success(()))
+    }
+}
+```
+
+## Related Types
+
+- [TouchCoordinate](/api/touch-coordinate) - Struct representing a touch event
+- [ButtonSession](/api/button-session) - Struct containing button interaction data
+- [SliderSession](/api/slider-session) - Struct containing slider interaction data
+
+## Related
+
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Primary implementation of this protocol
+- [Touch Event Handling](/api/touch-event-handling) - Protocol for handling touch events
+- [KountAnalyticsDelegate](/api/kount-analytics-delegate) - Delegate protocol for analytics callbacks

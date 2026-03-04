@@ -1,97 +1,385 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Kount iOS SDK Documentation
+description: Powerful fraud detection and analytics for your iOS applications
+mode: custom
 ---
 
-## Setting up
+<div className="relative overflow-hidden bg-gradient-to-br from-[#0b2544] via-[#046cd3] to-[#1098c9] dark:from-[#0a1f38] dark:via-[#035aa8] dark:to-[#0d7da5]">
+  <div className="absolute inset-0 bg-black/20"></div>
+  <div className="relative max-w-6xl mx-auto px-6 py-20 lg:py-24">
+    <div className="grid lg:grid-cols-12 gap-8 items-center">
+      <div className="lg:col-span-7">
+        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-white mb-6">
+          Kount iOS SDK Documentation
+        </h1>
+        <p className="text-lg sm:text-xl text-white/90 max-w-2xl mb-8">
+          Integrate powerful fraud detection and user behavior analytics into your iOS applications with device fingerprinting, session management, and real-time tracking capabilities.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <a
+            href="/quickstart"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-[#046cd3] hover:bg-[#035aa8] rounded-lg transition-colors shadow-lg"
+          >
+            Get Started
+          </a>
+          <a
+            href="/api/kount"
+            className="inline-flex items-center justify-center px-6 py-3 text-base font-semibold text-white bg-white/10 hover:bg-white/20 border border-white/30 rounded-lg transition-colors backdrop-blur-sm"
+          >
+            API Reference
+          </a>
+        </div>
+      </div>
+      <div className="lg:col-span-5 flex justify-center">
+        <div className="relative w-full max-w-md">
+          <div className="absolute inset-0 bg-gradient-to-br from-[#1098c9]/30 to-[#046cd3]/30 blur-3xl"></div>
+          <img
+            src="https://media.brand.dev/f36c59ba-6c53-41ee-bb22-9a9c78a0a124.svg"
+            alt="Kount Logo"
+            noZoom
+            className="relative w-full h-auto opacity-90"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
-Get your documentation site up and running in minutes.
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Quick Start
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+      Get up and running with the Kount iOS SDK in just a few steps
+    </p>
+  </div>
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+  <Steps>
+    <Step title="Install the SDK">
+      Add the Kount iOS SDK to your project using Swift Package Manager, CocoaPods, or by manually integrating the XCFramework.
 
-## Make it yours
+      ```swift Swift Package Manager
+      dependencies: [
+          .package(url: "https://github.com/Kount/kount-ios-sdk.git", from: "4.1.0")
+      ]
+      ```
 
-Design a docs site that looks great and empowers your users.
+      Learn more in the [Installation Guide](/installation).
+    </Step>
 
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
-  </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
-  </Card>
+    <Step title="Import and configure">
+      Import KountSDK and configure it with your merchant ID in your app's initialization code.
+
+      ```swift
+      import KountSDK
+
+      // Configure Kount with your merchant ID
+      Kount.shared.merchantID = "YOUR_MERCHANT_ID"
+      Kount.shared.environment = .production
+      ```
+    </Step>
+
+    <Step title="Collect device data">
+      Generate a unique session ID and collect device data before processing transactions.
+
+      ```swift
+      let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+
+      Kount.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+          if success {
+              print("Data collection successful for session: \(sessionID)")
+              // Proceed with transaction
+          } else {
+              print("Collection failed: \(error?.localizedDescription ?? "Unknown error")")
+          }
+      }
+      ```
+
+      <Accordion title="Example response handling">
+        ```swift
+        if success {
+            // Send sessionID to your backend
+            // Your backend should include this sessionID when calling Kount's Risk API
+            submitTransaction(sessionID: sessionID)
+        } else {
+            // Handle collection failure
+            // You can still proceed with transaction but fraud detection may be limited
+            logError(error)
+        }
+        ```
+      </Accordion>
+    </Step>
+
+    <Step title="Enable analytics tracking">
+      For enhanced fraud detection, track user interactions by extending `KountAnalyticsViewController`.
+
+      ```swift
+      import KountSDK
+
+      class CheckoutViewController: KountAnalyticsViewController {
+          override func viewDidLoad() {
+              super.viewDidLoad()
+              // Your checkout UI setup
+          }
+      }
+      ```
+
+      This automatically captures touch events, button taps, and UI interactions for behavioral analysis.
+    </Step>
+  </Steps>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Explore by Topic
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Dive deeper into specific areas of the Kount iOS SDK
+    </p>
+  </div>
+
+  <CardGroup cols={2}>
     <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
-  </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
+      title="Core Concepts"
+      icon="lightbulb"
+      href="/concepts/data-collection"
+    >
+      Understand device fingerprinting, session management, and analytics tracking fundamentals.
+    </Card>
+    <Card
+      title="Swift Integration"
+      icon="swift"
+      href="/guides/swift-integration"
+    >
+      Complete guide to integrating the SDK in modern Swift applications.
+    </Card>
+    <Card
+      title="Analytics Events"
+      icon="chart-line"
+      href="/guides/analytics-events"
+    >
+      Track user behavior with touch events, button sessions, and custom analytics.
+    </Card>
+    <Card
+      title="API Reference"
+      icon="code"
+      href="/api/kount"
+    >
+      Detailed documentation of all classes, methods, protocols, and configuration options.
+    </Card>
+  </CardGroup>
+</div>
 
-## Create beautiful pages
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Key Features
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Everything you need for comprehensive fraud detection
+    </p>
+  </div>
 
-Everything you need to create world-class documentation.
+  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <a
+      href="/concepts/data-collection"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Device Fingerprinting</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Collect comprehensive device data for accurate fraud detection and risk assessment.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    <a
+      href="/concepts/analytics-tracking"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Behavior Analytics</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Track touch events, button interactions, and user behavior patterns for enhanced detection.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-## Need inspiration?
+    <a
+      href="/concepts/session-management"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Session Management</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Generate and manage unique session identifiers for tracking user transactions.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    <a
+      href="/advanced/location-services"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Location Analytics</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Collect city-level location data to enhance fraud risk scoring and detection accuracy.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a
+      href="/concepts/environments"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Flexible Configuration</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Switch between test and production environments with customizable collection settings.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+
+    <a
+      href="/guides/swift-integration"
+      className="group block rounded-2xl border border-gray-200 dark:border-[#27272a] hover:border-[#046cd3] dark:hover:border-[#046cd3] overflow-hidden transition-all no-underline bg-white dark:bg-[#1a1d27]"
+    >
+      <div className="p-6">
+        <div className="w-12 h-12 rounded-lg bg-[#046cd3]/10 dark:bg-[#046cd3]/20 flex items-center justify-center mb-4">
+          <svg className="w-6 h-6 text-[#046cd3]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+          </svg>
+        </div>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-2">Swift & Objective-C</h3>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+          Full support for both Swift and Objective-C with idiomatic APIs for each language.
+        </p>
+        <div className="flex items-center text-sm font-medium text-[#046cd3] group-hover:text-[#035aa8]">
+          Learn more
+          <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="text-center mb-12">
+    <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
+      Resources & Support
+    </h2>
+    <p className="text-base text-gray-600 dark:text-gray-400">
+      Additional resources to help you succeed
+    </p>
+  </div>
+
+  <CardGroup cols={2}>
+    <Card
+      title="Code Examples"
+      icon="file-code"
+      href="/resources/examples"
+    >
+      Browse working examples and sample implementations for common use cases.
+    </Card>
+    <Card
+      title="Migration Guide"
+      icon="arrow-right-arrow-left"
+      href="/resources/migration-guide"
+    >
+      Upgrade from older SDK versions with our comprehensive migration guide.
+    </Card>
+    <Card
+      title="Changelog"
+      icon="clock-rotate-left"
+      href="/resources/changelog"
+    >
+      Track SDK updates, new features, and bug fixes across all versions.
+    </Card>
+    <Card
+      title="Get Support"
+      icon="life-ring"
+      href="/resources/support"
+    >
+      Connect with the Kount community or reach out to our support team.
+    </Card>
+  </CardGroup>
+</div>
+
+<div className="mt-16 mb-16 max-w-5xl mx-auto px-6">
+  <div className="rounded-2xl bg-gradient-to-br from-[#046cd3] to-[#1098c9] dark:from-[#035aa8] dark:to-[#0d7da5] p-8 lg:p-12 text-center">
+    <h2 className="text-2xl sm:text-3xl font-bold text-white mb-4">
+      Ready to Get Started?
+    </h2>
+    <p className="text-base sm:text-lg text-white/90 max-w-2xl mx-auto mb-8">
+      Integrate the Kount iOS SDK into your application and start protecting against fraud today.
+    </p>
+    <a
+      href="/quickstart"
+      className="inline-flex items-center justify-center px-8 py-3 text-base font-semibold text-[#046cd3] bg-white hover:bg-gray-100 rounded-lg transition-colors shadow-lg"
+    >
+      Start Building
+    </a>
+  </div>
+</div>

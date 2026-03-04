@@ -1,0 +1,281 @@
+---
+title: "LocationCollectorConfig"
+description: "Enumeration controlling location data collection behavior and permissions"
+---
+
+## Overview
+
+The `LocationCollectorConfig` enum controls how the Kount SDK collects location data from the device. This setting allows you to balance fraud detection capabilities with user privacy preferences and your app's location permission strategy.
+
+## Declaration
+
+```swift
+@objc public enum LocationCollectorConfig: Int {
+    case skip
+    case passive
+    case requestPermission
+}
+```
+
+## Cases
+
+<ResponseField name="skip" type="LocationCollectorConfig">
+  **Skip location collection entirely**
+  
+  The SDK will not collect any location data. Use this option if:
+  - Your app doesn't need location services
+  - You want to minimize data collection for privacy reasons
+  - Your app's privacy policy prohibits location tracking
+  - You're operating in regions with strict location privacy laws
+  
+  **Privacy Impact:** Minimal - no location data collected
+  
+  **Fraud Detection Impact:** Location-based fraud signals will not be available
+</ResponseField>
+
+<ResponseField name="passive" type="LocationCollectorConfig">
+  **Collect location only if already authorized**
+  
+  The SDK will use location data if your app already has location permissions granted by the user, but will not request permissions itself. Use this option if:
+  - Your app uses location for other features
+  - You want to leverage existing location permissions
+  - You don't want the SDK to trigger permission prompts
+  - You want to collect location data opportunistically
+  
+  **Privacy Impact:** Low - only uses existing permissions
+  
+  **Fraud Detection Impact:** Full location signals when permissions are available
+  
+  **Recommended for:** Apps that use location for primary features
+</ResponseField>
+
+<ResponseField name="requestPermission" type="LocationCollectorConfig">
+  **Request location permission if needed**
+  
+  The SDK will request location permissions from the user if they haven't been granted yet. Use this option if:
+  - Location data is critical for your fraud detection needs
+  - You want to maximize fraud detection accuracy
+  - Your app's user experience supports permission requests
+  - You're willing to show the location permission dialog
+  
+  **Privacy Impact:** High - may prompt user for location access
+  
+  **Fraud Detection Impact:** Maximum - ensures location data is collected
+  
+  **Requirements:**
+  - Must add location usage descriptions to Info.plist
+  - Consider timing of permission request in your UX flow
+</ResponseField>
+
+## Setting Location Collection Behavior
+
+### Using configure(using:) (Recommended)
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.passive)
+}
+```
+
+### Direct Property Assignment
+
+```swift
+Kount.shared.locationCollectorConfig = .passive
+```
+
+### During Initial Setup
+
+```swift
+func application(_ application: UIApplication, 
+                didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withEnvironment(.production)
+            .withLocationConfig(.passive)
+            .withDebugMode(false)
+    }
+    
+    return true
+}
+```
+
+## Configuration Examples
+
+### Privacy-First Configuration
+
+```swift
+// Skip location collection for maximum privacy
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.skip)
+}
+```
+
+### Opportunistic Collection
+
+```swift
+// Collect location if app already has permission
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.passive)
+}
+```
+
+### Maximum Fraud Detection
+
+```swift
+// Request permission to ensure location data is collected
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.requestPermission)
+}
+```
+
+### Conditional Based on User Settings
+
+```swift
+let locationConfig: LocationCollectorConfig
+
+if userOptedIntoLocationSharing {
+    locationConfig = .requestPermission
+} else if appHasLocationFeatures {
+    locationConfig = .passive
+} else {
+    locationConfig = .skip
+}
+
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(locationConfig)
+}
+```
+
+## Privacy Considerations
+
+### Info.plist Requirements
+
+If using `.requestPermission`, you must add location usage descriptions to your `Info.plist`:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We use your location to help prevent fraud and protect your account.</string>
+
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>We use your location to help prevent fraud and protect your account.</string>
+```
+
+### Privacy Policy
+
+Ensure your privacy policy covers location data collection:
+- Explain why location data is collected
+- Describe how it's used for fraud prevention
+- Mention data sharing with Kount
+- Provide opt-out mechanisms if applicable
+
+### App Store Guidelines
+
+- Be transparent about location data usage
+- Only request permissions when needed
+- Consider user experience when requesting permissions
+- Respect user privacy preferences
+
+## Location Data Collected
+
+When location collection is enabled (`.passive` or `.requestPermission`), the SDK may collect:
+
+<ResponseField name="Coordinates">
+  - Latitude
+  - Longitude
+  - Timestamp of location reading
+</ResponseField>
+
+<ResponseField name="Reverse Geocoding" optional>
+  - City
+  - State/Region
+  - Country
+  - ISO country code
+  - Postal code
+  - Street (if available)
+</ResponseField>
+
+<ResponseField name="Metadata">
+  - Collection elapsed time
+  - Accuracy of location reading
+  - Whether location was successfully collected
+</ResponseField>
+
+## Best Practices
+
+1. **Choose the Right Mode**
+   ```swift
+   // For apps with location features
+   .withLocationConfig(.passive)
+   
+   // For apps without location features
+   .withLocationConfig(.skip)
+   
+   // For high-risk transactions only
+   .withLocationConfig(.requestPermission)
+   ```
+
+2. **Timing Permission Requests**
+   - Don't request location permission immediately on app launch
+   - Request when user is about to perform a high-value action
+   - Explain the benefit to the user before requesting
+
+3. **Respect User Preferences**
+   ```swift
+   // Check if user has denied location in your app settings
+   if userHasDisabledLocation {
+       Kount.shared.locationCollectorConfig = .skip
+   }
+   ```
+
+4. **Regional Considerations**
+   ```swift
+   // Skip location collection in regions with strict privacy laws
+   if userIsInGDPRRegion && !hasLocationConsent {
+       Kount.shared.locationCollectorConfig = .skip
+   }
+   ```
+
+5. **Test All Modes**
+   - Test with location permissions granted
+   - Test with location permissions denied
+   - Verify SDK behavior with each configuration
+
+## Error Handling
+
+The SDK handles location collection errors gracefully:
+
+- **Permission Denied:** Logged as soft error, collection continues without location
+- **Location Unavailable:** Logged as soft error, other data still collected
+- **Timeout:** Location collection times out after configured period
+
+These errors don't prevent device data collection from completing.
+
+## Performance Impact
+
+- **`.skip`:** No performance impact
+- **`.passive`:** Minimal - uses existing location if available
+- **`.requestPermission`:** May trigger GPS/location services activation
+
+## See Also
+
+- [KountConfiguration](/api/kount-configuration) - Complete SDK configuration
+- [KountEnvironment](/api/kount-environment) - Environment settings
+- [Kount](/api/kount) - Main SDK class
+- [Privacy Guide](/guides/privacy) - Privacy and compliance guidance

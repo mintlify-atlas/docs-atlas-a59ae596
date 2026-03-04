@@ -1,0 +1,546 @@
+---
+title: "Debugging"
+description: "Debug SDK integration, monitor data collection, and troubleshoot common issues"
+---
+
+## Overview
+
+The Kount iOS SDK provides comprehensive debugging capabilities to help diagnose integration issues, monitor data collection status, and troubleshoot problems before production deployment.
+
+## Enabling Debug Mode
+
+Debug mode enables verbose logging throughout the SDK:
+
+<Tabs>
+  <Tab title="Kount (v2)">
+    ```swift
+    // Enable debug mode
+    Kount.shared.debug = true
+    
+    // Or via configuration
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withDebugMode(true)
+    }
+    ```
+  </Tab>
+  
+  <Tab title="KDataCollector (v1)">
+    ```swift
+    // Enable debug mode
+    KDataCollector.shared.debug = true
+    
+    // Or via configuration
+    KDataCollector.shared.configure(
+        merchantID: "123456",
+        environment: .test,
+        debug: true
+    )
+    ```
+  </Tab>
+  
+  <Tab title="Analytics Tracker">
+    ```swift
+    // Enable debug mode for analytics
+    KountAnalyticsTracker.shared.isDebugMode = true
+    
+    // For view controller subclass
+    class MyViewController: KountAnalyticsViewController {
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            self.isDebugMode = true
+        }
+    }
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+Always disable debug mode in production builds. Debug logs may contain sensitive data and impact performance.
+</Warning>
+
+### Conditional Debug Mode
+
+Enable debug mode only in development:
+
+```swift
+#if DEBUG
+Kount.shared.debug = true
+#else
+Kount.shared.debug = false
+#endif
+```
+
+## Data Collection Status
+
+Monitor data collection progress and completion:
+
+### KDataCollectorStatus Enum
+
+```swift
+public enum KDataCollectorStatus: Int {
+    case notStarted           // Collection has not begun
+    case started              // Collection is in progress
+    case completed            // Collection completed successfully
+    case failedWithError      // Collection failed with an error
+    case failedWithoutError   // Collection failed but no specific error
+}
+```
+
+### Checking Collection Status
+
+```swift
+if let statusString = KountAnalyticsTracker.getKDataCollectionStatus() {
+    print("Collection status: \(statusString)")
+}
+
+// Or from KountAnalyticsViewController
+if let statusString = KountAnalyticsViewController.getKDataCollectionStatus() {
+    print("Collection status: \(statusString)")
+}
+```
+
+### Retrieving Collection Errors
+
+```swift
+if let error = KountAnalyticsTracker.getKDataCollectionError() {
+    print("Collection error: \(error.localizedDescription)")
+    
+    if let nsError = error as NSError? {
+        print("Error code: \(nsError.code)")
+        print("Error domain: \(nsError.domain)")
+    }
+}
+```
+
+## Error Codes and Messages
+
+The SDK defines standard error codes in `KDataCollectorConstants`:
+
+### Error Codes
+
+```swift
+KDataCollectorConstants.ErrorCode.unknown              // -1: Unknown error
+KDataCollectorConstants.ErrorCode.nsError              // 0: NSError occurred
+KDataCollectorConstants.ErrorCode.timeout              // 1: Collection timeout
+KDataCollectorConstants.ErrorCode.badParameter         // 2: Invalid parameter
+KDataCollectorConstants.ErrorCode.noNetwork            // 3: No network connection
+KDataCollectorConstants.ErrorCode.responseValidation   // 4: Invalid response
+KDataCollectorConstants.ErrorCode.initializationError  // 5: SDK not initialized
+```
+
+### Error Messages
+
+```swift
+KDataCollectorConstants.ErrorMessage.sdkNotInitialized        // "SDK not initialized"
+KDataCollectorConstants.ErrorMessage.networkNotAvailable      // "Network not available"
+KDataCollectorConstants.ErrorMessage.sessionIDFormat          // "Session ID format invalid"
+KDataCollectorConstants.ErrorMessage.merchantIDFormat         // "Merchant ID format invalid"
+KDataCollectorConstants.ErrorMessage.timeout                  // "Collection timeout"
+KDataCollectorConstants.ErrorMessage.collectorsNotFinished    // "Collectors not finished"
+```
+
+### Handling Specific Errors
+
+```swift
+Kount.shared.collectForSession(sessionID: sessionId) { sessionId, success, error in
+    if let error = error as NSError? {
+        if error.domain == KDataCollectorConstants.errorDomain {
+            switch error.code {
+            case KDataCollectorConstants.ErrorCode.timeout:
+                print("Collection timed out. Consider increasing timeout.")
+                
+            case KDataCollectorConstants.ErrorCode.noNetwork:
+                print("No network connection. Retry when online.")
+                
+            case KDataCollectorConstants.ErrorCode.badParameter:
+                print("Invalid session ID or merchant ID format.")
+                
+            case KDataCollectorConstants.ErrorCode.initializationError:
+                print("SDK not properly configured. Call configure() first.")
+                
+            default:
+                print("Collection error: \(error.localizedDescription)")
+            }
+        }
+    } else if success {
+        print("Data collection completed successfully")
+    }
+}
+```
+
+## Soft Errors
+
+Soft errors indicate partial failures that don't prevent data submission:
+
+```swift
+KDataCollectorKeys.SoftError.passivelySkipped          // Data passively skipped
+KDataCollectorKeys.SoftError.skipped                   // Data actively skipped
+KDataCollectorKeys.SoftError.unexpected                // Unexpected error
+KDataCollectorKeys.SoftError.serviceUnavailable        // Service unavailable
+KDataCollectorKeys.SoftError.permissionDenied          // Permission denied
+KDataCollectorKeys.SoftError.timeout                   // Timeout occurred
+KDataCollectorKeys.SoftError.addressFieldsUnavailable  // Address fields unavailable
+KDataCollectorKeys.SoftError.addressNotCollected       // Address not collected
+```
+
+<Info>
+Soft errors are tracked internally and submitted with the device data. They help identify partial collection issues without blocking the submission.
+</Info>
+
+## Testing Environments
+
+### Test Environment
+
+Always test in the test environment before production:
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.test)  // Use test environment
+        .withDebugMode(true)
+}
+```
+
+### Analytics Environment
+
+For analytics testing:
+
+```swift
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.test)
+```
+
+### Environment URLs
+
+```swift
+public enum KountEnvironment: Int {
+    case test        // Test environment for development
+    case production  // Production environment
+    
+    public var formAnalyticsURL: String {
+        // Returns appropriate analytics endpoint
+    }
+}
+```
+
+## Log Interpretation
+
+### Successful Collection
+
+Look for these indicators in debug logs:
+
+```
+[Kount] Configuration complete: merchantID=123456, environment=test
+[Kount] Starting data collection for session: abc123
+[Kount] System collector completed: 45ms
+[Kount] Fingerprint collector completed: 120ms
+[Kount] Location collector completed: 850ms
+[Kount] Data submission successful: sessionID=abc123
+```
+
+### Collection Failures
+
+Identify issues from error logs:
+
+```
+[Kount] ERROR: Network not available
+[Kount] ERROR: Location permission denied (soft error)
+[Kount] ERROR: Collection timeout after 10000ms
+[Kount] WARNING: Merchant ID not configured
+```
+
+## Common Issues and Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="SDK not initialized error">
+    **Symptom**: `initializationError` when calling `collectForSession`
+    
+    **Cause**: SDK configuration not called before data collection
+    
+    **Solution**:
+    ```swift
+    // Configure SDK before collecting data
+    Kount.shared.configure { builder in
+        builder.withMerchantID("123456")
+    }
+    
+    // Then collect
+    Kount.shared.collectForSession(sessionID: sessionId) { ... }
+    ```
+  </Accordion>
+  
+  <Accordion title="Invalid session ID format">
+    **Symptom**: `sessionIDFormat` error
+    
+    **Cause**: Session ID doesn't meet format requirements
+    
+    **Solution**:
+    ```swift
+    // Valid session ID: 32 characters, alphanumeric
+    let sessionId = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    ```
+    
+    See [Session Management](/core-concepts/session-management) for details.
+  </Accordion>
+  
+  <Accordion title="Collection timeout">
+    **Symptom**: `timeout` error after specified duration
+    
+    **Cause**: Network latency or location services taking too long
+    
+    **Solution**:
+    ```swift
+    // Increase timeout (default is 10000ms)
+    Kount.shared.configure { builder in
+        builder.withTimeout(20000)  // 20 seconds
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Location permission denied">
+    **Symptom**: `permissionDenied` soft error
+    
+    **Cause**: User denied location permission or permission not requested
+    
+    **Solution**: This is a soft error and won't prevent data submission. Consider:
+    - Using `.passive` mode instead of `.requestPermission`
+    - Using `.skip` if location is not critical
+    - Checking permission status before requesting
+    
+    ```swift
+    import CoreLocation
+    
+    let status = CLLocationManager.authorizationStatus()
+    let config: LocationCollectorConfig = (status == .denied) ? .skip : .passive
+    ```
+  </Accordion>
+  
+  <Accordion title="No network connection">
+    **Symptom**: `noNetwork` error
+    
+    **Cause**: Device has no internet connectivity
+    
+    **Solution**:
+    ```swift
+    import Network
+    
+    let monitor = NWPathMonitor()
+    monitor.pathUpdateHandler = { path in
+        if path.status == .satisfied {
+            // Network available, collect data
+            Kount.shared.collectForSession(sessionID: sessionId) { ... }
+        } else {
+            // Handle offline state
+        }
+    }
+    monitor.start(queue: DispatchQueue.global())
+    ```
+  </Accordion>
+  
+  <Accordion title="Analytics not tracking events">
+    **Symptom**: Touch or button events not appearing in logs
+    
+    **Cause**: Analytics not started or view controller not registered
+    
+    **Solution**:
+    ```swift
+    // Start analytics
+    KountAnalyticsTracker.shared.startAnalytics(
+        merchantId: "123456",
+        sessionId: sessionId
+    )
+    
+    // Register view controller
+    KountAnalyticsTracker.shared.register(viewController: self)
+    
+    // Or subclass KountAnalyticsViewController
+    class MyVC: KountAnalyticsViewController { ... }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Device Data Inspection
+
+Retrieve collected device data for debugging:
+
+```swift
+let deviceData = Kount.shared.deviceDataForAnalytics
+print("Device data: \(deviceData)")
+
+// Or from KDataCollector
+let deviceData = KDataCollector.shared.deviceDataForAnalytics
+
+// Or from analytics tracker
+let deviceData = KountAnalyticsTracker.shared.getDeviceData()
+```
+
+### Inspecting Specific Fields
+
+```swift
+let deviceData = Kount.shared.deviceDataForAnalytics
+
+if let merchantId = deviceData[KDataCollectorKeys.Internal.merchantID] {
+    print("Merchant ID: \(merchantId)")
+}
+
+if let sessionId = deviceData[KDataCollectorKeys.Internal.sessionID] {
+    print("Session ID: \(sessionId)")
+}
+
+if let sdkVersion = deviceData[KDataCollectorKeys.Internal.sdkVersion] {
+    print("SDK Version: \(sdkVersion)")
+}
+
+if let city = deviceData[KDataCollectorKeys.Internal.city] {
+    print("Location: \(city)")
+}
+```
+
+## Analytics Debugging
+
+### Debug Message Logging
+
+Log custom debug messages:
+
+```swift
+KountAnalyticsTracker.shared.collectorDebugMessage("Custom checkpoint reached")
+```
+
+### Session Inspection
+
+Retrieve analytics session data:
+
+```swift
+// Get current session ID
+let sessionId = KountAnalyticsTracker.shared.getSessionID()
+print("Current session: \(sessionId)")
+
+// Get app session ID
+let appSessionId = KountAnalyticsTracker.getAppSessionID()
+print("App session: \(appSessionId)")
+
+// Get input sessions
+let inputSessions = KountAnalyticsTracker.shared.getInputSessions()
+print("Input sessions: \(inputSessions)")
+
+// Get image view sessions
+let imageViewSessions = KountAnalyticsTracker.shared.getImageViewSessions()
+print("Image view sessions: \(imageViewSessions)")
+```
+
+### Login Event Tracking
+
+```swift
+// Check stored login events
+let loginEvents = KountAnalyticsTracker.logInEvents
+print("Login events: \(loginEvents)")
+```
+
+## Testing Checklist
+
+Before production deployment:
+
+<Steps>
+  <Step title="Configuration">
+    - [ ] Merchant ID is correct
+    - [ ] Environment is set to `.production`
+    - [ ] Debug mode is disabled (`debug = false`)
+    - [ ] Timeout is appropriate for your use case
+    - [ ] Location config matches privacy policy
+  </Step>
+  
+  <Step title="Session Management">
+    - [ ] Session IDs are properly formatted (32 chars, alphanumeric)
+    - [ ] Session IDs are unique per transaction/session
+    - [ ] Session IDs are generated before data collection
+  </Step>
+  
+  <Step title="Data Collection">
+    - [ ] Collection completes successfully in test environment
+    - [ ] No errors logged during collection
+    - [ ] Network failures are handled gracefully
+    - [ ] Timeout duration is sufficient
+  </Step>
+  
+  <Step title="Analytics (if used)">
+    - [ ] Analytics tracking is started
+    - [ ] View controllers are registered or subclass KountAnalyticsViewController
+    - [ ] Touch events are captured correctly
+    - [ ] Custom events are tracked as expected
+  </Step>
+  
+  <Step title="Privacy & Permissions">
+    - [ ] Info.plist has required permission descriptions
+    - [ ] Location permission flow is user-friendly
+    - [ ] Privacy policy covers data collection
+    - [ ] App Store privacy nutrition labels are updated
+  </Step>
+  
+  <Step title="Error Handling">
+    - [ ] Collection errors are logged or reported
+    - [ ] User experience is not blocked by collection failures
+    - [ ] Retry logic is implemented where appropriate
+  </Step>
+</Steps>
+
+## Debug Build Configuration
+
+Create a debug configuration in your project:
+
+```swift
+// KountDebug.swift
+#if DEBUG
+struct KountDebug {
+    static func configure() {
+        Kount.shared.configure { builder in
+            builder
+                .withMerchantID("123456")
+                .withEnvironment(.test)
+                .withDebugMode(true)
+                .withTimeout(20000)
+                .withLocationConfig(.requestPermission)
+        }
+        
+        print("[KountDebug] Configuration complete")
+        print("[KountDebug] SDK Version: \(KDataCollectorConstants.version)")
+    }
+    
+    static func logDeviceData() {
+        let data = Kount.shared.deviceDataForAnalytics
+        print("[KountDebug] Device Data: \(data)")
+    }
+}
+#endif
+
+// In AppDelegate
+#if DEBUG
+KountDebug.configure()
+#endif
+```
+
+## Support and Additional Help
+
+If you encounter issues not covered here:
+
+<CardGroup cols={2}>
+  <Card title="Kount Support" icon="life-ring" href="https://support.kount.com">
+    Contact Kount technical support for integration help
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api-reference/classes">
+    Review detailed API documentation
+  </Card>
+</CardGroup>
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/quickstart/configuration">
+    Learn about SDK configuration options
+  </Card>
+  <Card title="Error Handling" icon="triangle-exclamation" href="/core-concepts/error-handling">
+    Implement robust error handling strategies
+  </Card>
+</CardGroup>

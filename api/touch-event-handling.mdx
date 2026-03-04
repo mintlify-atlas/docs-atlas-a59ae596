@@ -1,0 +1,236 @@
+---
+title: TouchEventHandling
+description: Protocol for handling and recording touch events in the analytics system
+---
+
+The `TouchEventHandling` protocol defines methods for capturing and processing touch events. This protocol is used internally by the Kount SDK to track user touch interactions across different touch phases.
+
+## Protocol Definition
+
+```swift
+public protocol TouchEventHandling {
+    func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?)
+    func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?)
+    func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?)
+}
+```
+
+## Methods
+
+### handleTouchBegan(_:event:)
+
+```swift
+func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+Called when one or more touches begin on the screen.
+
+**Parameters:**
+- `touches`: A set of `UITouch` objects representing the touches for the starting phase
+- `event`: The event to which the touches belong
+
+**Purpose:**
+Captures the initial touch location and timestamp when the user first makes contact with the screen.
+
+### handleTouchMoved(_:event:)
+
+```swift
+func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+Called when one or more touches move on the screen.
+
+**Parameters:**
+- `touches`: A set of `UITouch` objects representing the touches that moved
+- `event`: The event to which the touches belong
+
+**Purpose:**
+Tracks the path of user touches as they move across the screen, useful for gesture analysis.
+
+### handleTouchEnded(_:event:)
+
+```swift
+func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+Called when one or more touches end (user lifts finger from screen).
+
+**Parameters:**
+- `touches`: A set of `UITouch` objects representing the touches in the ending phase
+- `event`: The event to which the touches belong
+
+**Purpose:**
+Captures the final touch location and timestamp when the user lifts their finger.
+
+## Who Implements This Protocol
+
+The `KountAnalyticsTracker` class implements this protocol to capture touch events. You typically don't need to implement this protocol yourself unless you're creating a custom analytics tracking system.
+
+## Integration with UIKit
+
+To enable touch tracking in your view controllers, forward touch events to the analytics tracker:
+
+### In a UIViewController
+
+```swift
+import UIKit
+import KountSDK
+
+class MyViewController: UIViewController {
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        
+        // Forward to analytics tracker
+        KountAnalyticsTracker.shared.handleTouchBegan(touches, event: event)
+    }
+    
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        
+        // Forward to analytics tracker
+        KountAnalyticsTracker.shared.handleTouchMoved(touches, event: event)
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        
+        // Forward to analytics tracker
+        KountAnalyticsTracker.shared.handleTouchEnded(touches, event: event)
+    }
+}
+```
+
+### Using KountAnalyticsViewController
+
+The SDK provides `KountAnalyticsViewController` which automatically handles touch event forwarding:
+
+```swift
+import KountSDK
+
+class MyViewController: KountAnalyticsViewController {
+    // Touch events are automatically tracked
+    // No need to override touch methods
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Your setup code
+    }
+}
+```
+
+## Custom Implementation Example
+
+If you need custom touch handling logic:
+
+```swift
+import UIKit
+import KountSDK
+
+class CustomTouchHandler: TouchEventHandling {
+    private var touchStartTimes: [UITouch: TimeInterval] = [:]
+    
+    func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?) {
+        for touch in touches {
+            let location = touch.location(in: touch.view)
+            touchStartTimes[touch] = touch.timestamp
+            
+            // Record touch coordinate
+            let coordinate = TouchCoordinate(
+                timestamp: Int64(touch.timestamp * 1000),
+                xCoordinate: Float(location.x),
+                yCoordinate: Float(location.y)
+            )
+            
+            // Process or store coordinate
+            processTouchCoordinate(coordinate)
+        }
+    }
+    
+    func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?) {
+        for touch in touches {
+            let location = touch.location(in: touch.view)
+            
+            let coordinate = TouchCoordinate(
+                timestamp: Int64(touch.timestamp * 1000),
+                xCoordinate: Float(location.x),
+                yCoordinate: Float(location.y)
+            )
+            
+            processTouchCoordinate(coordinate)
+        }
+    }
+    
+    func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?) {
+        for touch in touches {
+            let location = touch.location(in: touch.view)
+            
+            if let startTime = touchStartTimes[touch] {
+                let duration = touch.timestamp - startTime
+                print("Touch duration: \(duration) seconds")
+            }
+            
+            let coordinate = TouchCoordinate(
+                timestamp: Int64(touch.timestamp * 1000),
+                xCoordinate: Float(location.x),
+                yCoordinate: Float(location.y)
+            )
+            
+            processTouchCoordinate(coordinate)
+            touchStartTimes.removeValue(forKey: touch)
+        }
+    }
+    
+    private func processTouchCoordinate(_ coordinate: TouchCoordinate) {
+        // Your custom processing logic
+        print("Touch at (\(coordinate.xCoordinate), \(coordinate.yCoordinate))")
+    }
+}
+```
+
+## Working with Touch Coordinates
+
+When processing touches, you'll often create `TouchCoordinate` objects:
+
+```swift
+import KountSDK
+
+func convertToTouchCoordinate(touch: UITouch, in view: UIView?) -> TouchCoordinate {
+    let location = touch.location(in: view)
+    let timestamp = Int64(touch.timestamp * 1000) // Convert to milliseconds
+    
+    return TouchCoordinate(
+        timestamp: timestamp,
+        xCoordinate: Float(location.x),
+        yCoordinate: Float(location.y)
+    )
+}
+```
+
+## Touch Event Flow
+
+1. **User touches screen** → `handleTouchBegan` called
+2. **User moves finger** → `handleTouchMoved` called (multiple times)
+3. **User lifts finger** → `handleTouchEnded` called
+
+## Best Practices
+
+1. **Always Forward to Super**: Call `super` when overriding touch methods in view controllers
+2. **Avoid Heavy Processing**: Keep touch handling lightweight to maintain UI responsiveness
+3. **Use KountAnalyticsViewController**: Prefer subclassing `KountAnalyticsViewController` for automatic tracking
+4. **Thread Safety**: Touch events are delivered on the main thread
+5. **Memory Management**: Clean up touch tracking data when touches end or are cancelled
+
+## Automatic Tracking vs Manual Implementation
+
+| Approach | Use When |
+|----------|----------|
+| **KountAnalyticsViewController** | Standard use case - easiest approach |
+| **Manual forwarding** | Need fine-grained control over which touches to track |
+| **Custom implementation** | Building custom analytics layer or need preprocessing |
+
+## Related
+
+- [TouchCoordinate](/api/touch-coordinate) - Struct representing a touch event
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main implementation of this protocol
+- [KountAnalyticsViewController](/api/kount-analytics-view-controller) - Base view controller with automatic touch tracking
+- [AnalyticsServicing](/api/analytics-servicing) - Higher-level analytics service protocol

@@ -1,0 +1,233 @@
+---
+title: Kount
+description: Modern Swift API for device data collection and fraud prevention
+---
+
+The `Kount` class provides a modern, Swift-first interface for collecting device data and integrating fraud prevention into iOS applications. It serves as the primary entry point for SDK configuration and data collection.
+
+## Singleton Instance
+
+<ResponseField name="shared" type="Kount" required>
+  Shared singleton instance of the Kount class. Use this to access all SDK functionality.
+</ResponseField>
+
+```swift
+let kount = Kount.shared
+```
+
+## Properties
+
+<ResponseField name="debug" type="Bool">
+  Enables or disables debug logging throughout the SDK. When enabled, detailed logs are printed to the console for troubleshooting.
+</ResponseField>
+
+<ResponseField name="merchantID" type="String" required>
+  Your Kount merchant identifier. This must be set before collecting data.
+</ResponseField>
+
+<ResponseField name="environment" type="KountEnvironment" required>
+  The Kount environment to use for data collection.
+  
+  **Values:**
+  - `.test` - Test environment for development and QA
+  - `.production` - Production environment for live transactions
+</ResponseField>
+
+<ResponseField name="locationCollectorConfig" type="LocationCollectorConfig">
+  Configuration for location data collection behavior.
+  
+  **Values:**
+  - `.skip` - Do not collect location data
+  - `.passive` - Collect location data only if already available
+  - `.requestPermission` - Request location permission from the user
+</ResponseField>
+
+<ResponseField name="timeoutInMS" type="Int">
+  Maximum time in milliseconds to wait for data collection to complete. Default is 10000ms (10 seconds).
+</ResponseField>
+
+<ResponseField name="deviceDataForAnalytics" type="[String: Any]" readonly>
+  Dictionary containing collected device data for analytics purposes. This is read-only and populated after successful data collection.
+</ResponseField>
+
+## Methods
+
+### setDebugMode(_:)
+
+Enables or disables debug mode for the SDK.
+
+```swift
+func setDebugMode(_ debug: Bool)
+```
+
+<ParamField path="debug" type="Bool" required>
+  Pass `true` to enable debug logging, `false` to disable
+</ParamField>
+
+**Example:**
+```swift
+Kount.shared.setDebugMode(true)
+```
+
+### configure(using:)
+
+Configures the Kount SDK using a builder pattern. This is the recommended way to configure the SDK.
+
+```swift
+@discardableResult
+func configure(using configurator: (KountConfigurationBuilder) -> KountConfigurationBuilder) -> Kount
+```
+
+<ParamField path="configurator" type="(KountConfigurationBuilder) -> KountConfigurationBuilder" required>
+  A closure that receives a configuration builder and returns a configured builder
+</ParamField>
+
+**Returns:** The Kount instance for method chaining
+
+**Example:**
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.test)
+        .withLocationConfig(.passive)
+        .withTimeout(10000)
+        .withDebugMode(true)
+}
+```
+
+### collectForSession(sessionID:completion:)
+
+Collects device data for a specific session without analytics tracking.
+
+```swift
+func collectForSession(
+    sessionID: String,
+    completion: @escaping (String, Bool, Error?) -> Void
+)
+```
+
+<ParamField path="sessionID" type="String" required>
+  Unique session identifier for this collection. Should be alphanumeric and unique per transaction.
+</ParamField>
+
+<ParamField path="completion" type="(String, Bool, Error?) -> Void" required>
+  Completion handler called when collection finishes
+  
+  **Parameters:**
+  - `sessionID`: The session ID that was collected
+  - `success`: `true` if collection succeeded, `false` otherwise
+  - `error`: Error object if collection failed, `nil` otherwise
+</ParamField>
+
+**Example:**
+```swift
+var sessionID = UUID().uuidString
+sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+
+Kount.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+    if success {
+        print("Collection successful for session: \(sessionID)")
+    } else {
+        print("Collection failed: \(error?.localizedDescription ?? "Unknown error")")
+    }
+}
+```
+
+### collect(_:analyticsSwitch:completion:)
+
+Collects device data with optional analytics tracking.
+
+```swift
+func collect(
+    _ sessionID: String?,
+    analyticsSwitch analyticsData: Bool,
+    completion: @escaping (String, Bool, Error?) -> Void
+)
+```
+
+<ParamField path="sessionID" type="String?" required>
+  Unique session identifier. If `nil`, a session ID will be generated automatically.
+</ParamField>
+
+<ParamField path="analyticsData" type="Bool" required>
+  Pass `true` to enable analytics tracking, `false` to collect device data only
+</ParamField>
+
+<ParamField path="completion" type="(String, Bool, Error?) -> Void" required>
+  Completion handler called when collection finishes
+  
+  **Parameters:**
+  - `sessionID`: The session ID that was used
+  - `success`: `true` if collection succeeded
+  - `error`: Error object if collection failed
+</ParamField>
+
+**Example:**
+```swift
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+
+Kount.shared.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+    if success {
+        print("Collection with analytics successful")
+    } else {
+        print("Collection failed: \(error?.localizedDescription ?? "Unknown")")
+    }
+}
+```
+
+## Complete Setup Example
+
+Here's a complete example of setting up and using the Kount SDK:
+
+```swift
+import UIKit
+import KountSDK
+
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        // Configure Kount SDK
+        Kount.shared.configure { builder in
+            builder
+                .withMerchantID("900900")
+                .withEnvironment(.test)
+                .withLocationConfig(.passive)
+                .withTimeout(10000)
+                .withDebugMode(true)
+        }
+        
+        return true
+    }
+}
+
+// In your view controller
+class CheckoutViewController: UIViewController {
+    func collectDeviceData() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        Kount.shared.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Device data collected successfully")
+                // Proceed with checkout
+                self.processCheckout(sessionID: sessionID)
+            } else {
+                print("Failed to collect device data: \(error?.localizedDescription ?? "")")
+                // Handle error
+            }
+        }
+    }
+    
+    func processCheckout(sessionID: String) {
+        // Send sessionID to your backend for risk evaluation
+    }
+}
+```
+
+## See Also
+
+- [KDataCollector](/api/kdata-collector) - Legacy Objective-C compatible API
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Advanced analytics tracking
+- [Configuration Guide](/configuration) - Detailed configuration options

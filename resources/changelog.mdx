@@ -1,0 +1,252 @@
+---
+title: "Changelog"
+description: "Complete version history and release notes for the Kount iOS SDK"
+---
+
+## Overview
+
+This page contains the complete changelog for the Kount iOS SDK. Each release includes improvements, bug fixes, and new features to enhance fraud detection capabilities.
+
+<Note>
+For migration guidance between major versions, see the [Migration Guide](/resources/migration-guide).
+</Note>
+
+---
+
+## Version 4.1.0
+
+<Card title="New Features" icon="sparkles">
+  Added new UI element collection capabilities for analytics to enhance fraud detection through user interaction patterns.
+</Card>
+
+**What's New:**
+- Enhanced UI element collection for analytics
+- Improved fraud detection through UI interaction tracking
+- Better user behavior analysis capabilities
+
+**Compatibility:**
+- Minimum iOS: 9.3
+- Recommended iOS: 13+
+
+---
+
+## Version 4.0.4.1
+
+**Changes:**
+- Documentation update
+- No code changes
+
+---
+
+## Version 4.0.4
+
+<Card title="Bug Fix" icon="wrench">
+  Resolved architecture issues affecting builds on certain configurations.
+</Card>
+
+**Fixed:**
+- Architecture (ARCH) issues that could cause build failures
+- Improved compatibility across different Xcode versions
+
+---
+
+## Version 4.0.3
+
+<Card title="Bug Fix" icon="wrench">
+  Critical fix for archiving issues.
+</Card>
+
+**Fixed:**
+- C-Flag issue in library that was preventing archiving
+- Apps can now be successfully archived and submitted to the App Store
+
+<Warning>
+If you're experiencing archiving issues with 4.0.2 or earlier, upgrade to 4.0.3+.
+</Warning>
+
+---
+
+## Version 4.0.2
+
+<Card title="Enhancement" icon="gear">
+  Enabled bitcode support for better App Store optimization.
+</Card>
+
+**Changes:**
+- Enabled bitcode flag in library
+- Enabled bitcode flag in example apps for testing
+- Improved App Store submission compatibility
+- Better optimization for different device architectures
+
+---
+
+## Version 4.0.1
+
+<Card title="Enhancement" icon="mobile">
+  Universal library support for improved testing and development.
+</Card>
+
+**Changes:**
+- Changed library to a Universal Debug Library
+- Added support for x86 architecture for simulator testing
+- Improved development and testing workflow
+- Updated README documentation for new Xcode header changes in Swift
+
+---
+
+## Version 4.0.0
+
+<Card title="Major Release" icon="rocket">
+  Significant enhancements and new capabilities for iOS fraud detection.
+</Card>
+
+### Key Features
+
+**New Capabilities:**
+- **City-level location information** - Enhanced geographic precision for fraud detection
+- **Enhanced timing metrics** - Improved performance tracking and analysis
+- **iOS 13 support** - Full compatibility with the latest iOS features
+- **Security improvements** - Important security updates and hardening
+- **Bug fixes** - Various stability and reliability improvements
+
+### Compatibility
+
+**System Requirements:**
+- Minimum iOS version: **9.3**
+- Recommended target iOS version: **13**
+- Xcode 11 or later
+
+**Tested iOS Versions:**
+- iOS 12.4.4
+- iOS 13.0
+- iOS 13.1
+- iOS 13.2
+- iOS 13.2.3
+
+### Breaking Changes
+
+<Warning>
+Version 4.0 increases the minimum supported iOS version from 8.0 to 9.3.
+</Warning>
+
+**Migration Required:**
+- Update minimum deployment target to iOS 9.3+
+- Review location permission configurations for city-level data
+- See the [Migration Guide](/resources/migration-guide) for detailed upgrade instructions
+
+---
+
+## Version 3.2
+
+<Card title="Maintenance Release" icon="screwdriver-wrench">
+  Bug fixes and performance improvements.
+</Card>
+
+**Fixed:**
+- Failure to deallocate CLLocationManager (memory leak)
+- Invalid address exception in KCollectorTaskBase (crash fix)
+- Locale reporting information accuracy
+
+**Improvements:**
+- Added performance improvements
+- Minor updates to keep up to date with Xcode
+
+**Compatibility:**
+- iOS 8.0+ (minimum)
+- iOS 10 tested and supported
+
+---
+
+## Version 3.1
+
+<Card title="Enhancement Release" icon="arrow-up">
+  Preparation for future enhancements with full backward compatibility.
+</Card>
+
+**Changes:**
+- Updated SDK in preparation for future enhancements
+- **No coding interface changes** - completely compatible with 3.0 integrations
+- Tested with iOS 10
+- Bumped deployment target to iOS 8.0
+
+**Migration:**
+- Drop-in replacement for version 3.0
+- No code changes required
+- Update minimum deployment target to iOS 8.0
+
+---
+
+## Version Support
+
+<Info>
+Kount recommends always using the latest SDK version to ensure access to the most recent security updates and fraud detection capabilities.
+</Info>
+
+### Current Support Status
+
+| Version | Status | Support Level |
+|---------|--------|---------------|
+| 4.1.x   | ✅ Current | Full support with latest features |
+| 4.0.x   | ✅ Supported | Maintenance updates only |
+| 3.x     | ⚠️ Legacy | Limited support - upgrade recommended |
+| < 3.0   | ❌ Deprecated | No support - upgrade required |
+
+---
+
+## Upgrade Recommendations
+
+<CardGroup cols={2}>
+  <Card title="Latest Version" icon="download">
+    Always use version **4.1.0** or later for:
+    - Latest security updates
+    - Best fraud detection capabilities
+    - Full iOS 13+ support
+  </Card>
+  
+  <Card title="Minimum Version" icon="shield-check">
+    Use at least version **4.0.3** for:
+    - Critical bug fixes
+    - Stable archiving support
+    - iOS 13 compatibility
+  </Card>
+</CardGroup>
+
+---
+
+## Getting Updates
+
+Stay informed about new releases:
+
+<Steps>
+  <Step title="Watch the Repository">
+    Star and watch the [Kount iOS SDK GitHub repository](https://github.com/Kount/kount-ios-sdk) for release notifications
+  </Step>
+  
+  <Step title="Check Developer Portal">
+    Visit the [Kount Developer Portal](https://developer.kount.com) for release announcements
+  </Step>
+  
+  <Step title="Join the Community">
+    Participate in [Kount Community](https://support.kount.com/hc/en-us/community/topics) discussions
+  </Step>
+  
+  <Step title="Subscribe to Updates">
+    Contact your Kount representative to subscribe to SDK update notifications
+  </Step>
+</Steps>
+
+---
+
+## Related Resources
+
+<CardGroup cols={3}>
+  <Card title="Migration Guide" icon="arrows-turn-right" href="/resources/migration-guide">
+    Step-by-step upgrade instructions
+  </Card>
+  <Card title="Getting Started" icon="rocket" href="/getting-started/installation">
+    Install the latest SDK version
+  </Card>
+  <Card title="Support" icon="life-ring" href="/resources/support">
+    Get help with upgrades
+  </Card>
+</CardGroup>

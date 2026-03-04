@@ -1,0 +1,128 @@
+---
+title: ButtonSession
+description: A struct that captures comprehensive information about a button interaction session, including timing, coordinates, and button properties.
+---
+
+`ButtonSession` represents a complete button interaction session, capturing detailed analytics data from when a user begins a tap until they release it. This includes timing information, spatial coordinates, button properties, and gesture characteristics like long presses.
+
+## Properties
+
+<ResponseField name="sessionId" type="String" required>
+  A unique identifier for this button interaction session.
+</ResponseField>
+
+<ResponseField name="title" type="String?" required>
+  The button's title text, if available. Can be `nil` for buttons without text labels.
+</ResponseField>
+
+<ResponseField name="buttonType" type="UIButton.ButtonType" required>
+  The type of button (e.g., `.system`, `.custom`, `.detailDisclosure`).
+</ResponseField>
+
+<ResponseField name="tapBeginTimestamp" type="Int64" required>
+  The epoch timestamp (in milliseconds) when the user began touching the button.
+</ResponseField>
+
+<ResponseField name="tapEndTimestamp" type="Int64" required>
+  The epoch timestamp (in milliseconds) when the user released the button.
+</ResponseField>
+
+<ResponseField name="isLongPressed" type="Bool" required>
+  Indicates whether the tap was a long press gesture.
+</ResponseField>
+
+<ResponseField name="coordinates" type="CGPoint" required>
+  The center point coordinates of the button on the screen.
+</ResponseField>
+
+<ResponseField name="dimensions" type="CGSize" required>
+  The width and height of the button.
+</ResponseField>
+
+## Initializer
+
+```swift
+init(
+    sessionId: String,
+    title: String?,
+    buttonType: UIButton.ButtonType,
+    tapBeginTimestamp: Int64,
+    tapEndTimestamp: Int64,
+    isLongPressed: Bool,
+    coordinates: CGPoint,
+    dimensions: CGSize
+)
+```
+
+Creates a new `ButtonSession` instance with complete information about a button interaction.
+
+### Parameters
+
+- `sessionId`: Unique identifier for this session
+- `title`: The button's title text (optional)
+- `buttonType`: The UIKit button type
+- `tapBeginTimestamp`: When the tap began (epoch milliseconds)
+- `tapEndTimestamp`: When the tap ended (epoch milliseconds)
+- `isLongPressed`: Whether this was a long press gesture
+- `coordinates`: The button's center point location
+- `dimensions`: The button's size
+
+## Usage
+
+`ButtonSession` is used with the `recordButtonSession(_:)` method of the `AnalyticsServicing` protocol. It captures rich behavioral data about how users interact with buttons in your app, including tap duration, location, and whether users are performing long press gestures.
+
+### Example
+
+```swift
+import KountSDK
+import UIKit
+
+class ViewController: UIViewController {
+    var tapBeginTime: Int64 = 0
+    
+    @IBAction func buttonTouchDown(_ sender: UIButton) {
+        tapBeginTime = Int64(Date().timeIntervalSince1970 * 1000)
+    }
+    
+    @IBAction func buttonTouchUp(_ sender: UIButton) {
+        let tapEndTime = Int64(Date().timeIntervalSince1970 * 1000)
+        let duration = tapEndTime - tapBeginTime
+        
+        // Create a button session
+        let session = ButtonSession(
+            sessionId: UUID().uuidString,
+            title: sender.currentTitle,
+            buttonType: sender.buttonType,
+            tapBeginTimestamp: tapBeginTime,
+            tapEndTimestamp: tapEndTime,
+            isLongPressed: duration > 500, // Long press if > 500ms
+            coordinates: sender.center,
+            dimensions: sender.bounds.size
+        )
+        
+        // Record the button session for analytics
+        let tracker = KountAnalyticsTracker.shared
+        // Using the AnalyticsServicing protocol method
+        // analyticsService.recordButtonSession(session)
+    }
+}
+
+// Example with manual values
+let buttonSession = ButtonSession(
+    sessionId: "btn-session-123",
+    title: "Submit",
+    buttonType: .system,
+    tapBeginTimestamp: 1678901234567,
+    tapEndTimestamp: 1678901234789,
+    isLongPressed: false,
+    coordinates: CGPoint(x: 200, y: 400),
+    dimensions: CGSize(width: 120, height: 44)
+)
+```
+
+## See Also
+
+- [AnalyticsServicing](/api/analytics-servicing) - Protocol that defines the `recordButtonSession(_:)` method
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main class for analytics tracking
+- [TouchCoordinate](/api/touch-coordinate) - For tracking individual touch points
+- [SliderSession](/api/slider-session) - For tracking slider interaction sessions

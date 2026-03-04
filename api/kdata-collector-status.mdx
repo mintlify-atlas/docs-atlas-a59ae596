@@ -1,0 +1,87 @@
+---
+title: KDataCollectorStatus
+description: Enum representing the current status of data collection in the Kount SDK
+---
+
+The `KDataCollectorStatus` enum provides information about the current state of the data collection process. Use this to check whether data collection has started, completed successfully, or encountered an error.
+
+## Definition
+
+```swift
+@objc public enum KDataCollectorStatus: Int {
+    case notStarted
+    case started
+    case completed
+    case failedWithError
+    case failedWithoutError
+}
+```
+
+## Cases
+
+### notStarted
+
+Data collection has not been initiated yet. This is the initial state before calling any collection methods.
+
+### started
+
+Data collection has begun and is currently in progress. The SDK is actively gathering device and behavioral data.
+
+### completed
+
+Data collection has finished successfully. All collectors have completed their work and the data has been submitted to Kount servers.
+
+### failedWithError
+
+Data collection failed and an error object is available. You can retrieve the specific error using `getKDataCollectionError()`.
+
+### failedWithoutError
+
+Data collection failed but no specific error information is available. This may occur due to timeout or other non-exception conditions.
+
+## Getting Collection Status
+
+You can check the current collection status using the static method on `KountAnalyticsTracker`:
+
+```swift
+let status = KountAnalyticsTracker.getKDataCollectionStatus()
+print("Collection status: \(status ?? "unknown")")
+```
+
+Note that `getKDataCollectionStatus()` returns an optional `String` representation of the status.
+
+## Example Usage
+
+```swift
+// Start data collection
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    let status = KountAnalyticsTracker.getKDataCollectionStatus()
+    
+    if success {
+        print("Collection completed successfully")
+        // Status should be "completed"
+    } else {
+        print("Collection failed")
+        
+        // Check if there's an error available
+        if let collectionError = KountAnalyticsTracker.getKDataCollectionError() {
+            print("Error: \(collectionError.localizedDescription)")
+            // Status would be "failedWithError"
+        } else {
+            print("Collection failed without specific error")
+            // Status would be "failedWithoutError"
+        }
+    }
+}
+```
+
+## Related Methods
+
+- `KountAnalyticsTracker.getKDataCollectionStatus()` - Returns the current status as a String
+- `KountAnalyticsTracker.getKDataCollectionError()` - Returns the error if status is `failedWithError`
+- `KountAnalyticsTracker.collectAndSubmit(completion:)` - Initiates data collection
+
+## See Also
+
+- [KountAnalyticsTracker](/api/kount-analytics-tracker)
+- [Error Handling](/guides/error-handling)

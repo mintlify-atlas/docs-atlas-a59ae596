@@ -1,0 +1,528 @@
+---
+title: "Objective-C Integration Guide"
+description: "Integrate the Kount iOS SDK in your Objective-C application"
+---
+
+## Overview
+
+The Kount iOS SDK is primarily written in Swift but provides full Objective-C compatibility through `@objc` APIs. This guide shows you how to integrate and use the SDK in Objective-C projects.
+
+## Prerequisites
+
+- iOS 12.4.7 or later
+- Xcode 12.0 or later
+- A valid Kount Merchant ID
+- KountSDK.xcframework added to your project
+
+## Installation
+
+<Steps>
+  <Step title="Add the Framework">
+    Drag `KountSDK.xcframework` into your Xcode project and add it to your app target.
+  </Step>
+  
+  <Step title="Import the SDK">
+    Import the SDK in your Objective-C files:
+    
+    ```objc
+    #import <KountSDK/KountSDK-Swift.h>
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The SDK automatically generates an Objective-C header file. If you encounter import issues, check your build settings for "Defines Module" (should be YES).
+</Note>
+
+## Basic Configuration
+
+### Configuration in AppDelegate
+
+Configure the SDK when your application launches:
+
+```objc
+#import "AppDelegate.h"
+#import <KountSDK/KountSDK-Swift.h>
+
+@implementation AppDelegate
+
+- (BOOL)application:(UIApplication *)application 
+    didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    
+    // Configure the SDK
+    [KDataCollector shared].debug = YES;
+    [KDataCollector shared].merchantID = @"900900"; // Your Merchant ID
+    [KDataCollector shared].locationCollectorConfig = LocationCollectorConfigRequestPermission;
+    [KDataCollector shared].environment = KountEnvironmentTest;
+    [KDataCollector shared].timeoutInMS = 10000;
+    
+    return YES;
+}
+
+@end
+```
+
+### Alternative Configuration Method
+
+Use the configuration method for more control:
+
+```objc
+[[KDataCollector shared] configureWithMerchantID:@"900900"
+                                      environment:KountEnvironmentTest
+                                            debug:YES
+                                   locationConfig:LocationCollectorConfigRequestPermission
+                                          timeout:10000];
+```
+
+## Data Collection
+
+### Basic Collection
+
+Collect device data with a session ID:
+
+```objc
+// Generate a unique session ID
+NSString *sessionID = [[NSUUID UUID] UUIDString];
+sessionID = [sessionID stringByReplacingOccurrencesOfString:@"-" withString:@""];
+
+// Collect device data
+[[KDataCollector shared] collectForSessionWithSessionID:sessionID 
+                                              completion:^(NSString *sessionID, BOOL success, NSError *error) {
+    if (success) {
+        NSLog(@"Collection successful for session: %@", sessionID);
+        // Proceed with your business logic
+    } else {
+        if (error) {
+            NSLog(@"Collection failed: %@", error.localizedDescription);
+        } else {
+            NSLog(@"Collection failed without error");
+        }
+    }
+}];
+```
+
+### Collection with Analytics
+
+The `collect:analyticsSwitch:completion:` method is not directly available in Objective-C. Use `collectForSessionWithSessionID:completion:` instead, or use `KountAnalyticsViewController` for analytics.
+
+## Using KountAnalyticsViewController
+
+### Subclassing in Objective-C
+
+Create a view controller that inherits from `KountAnalyticsViewController`:
+
+```objc
+// CheckoutViewController.h
+#import <UIKit/UIKit.h>
+#import <KountSDK/KountSDK-Swift.h>
+
+@interface CheckoutViewController : KountAnalyticsViewController
+
+@end
+```
+
+```objc
+// CheckoutViewController.m
+#import "CheckoutViewController.h"
+
+@implementation CheckoutViewController
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    
+    // Generate session ID
+    NSString *sessionID = [[NSUUID UUID] UUIDString];
+    sessionID = [sessionID stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    
+    // Collect with analytics
+    [self collect:sessionID 
+   analyticsSwitch:YES 
+        completion:^(NSString *sessionID, BOOL success, NSError *error) {
+        if (success) {
+            NSLog(@"Collection successful");
+        } else {
+            if (error) {
+                NSLog(@"Error: %@", error.localizedDescription);
+            }
+        }
+    }];
+}
+
+@end
+```
+
+<Warning>
+  For iOS 13.0 or later, set `modalPresentationStyle = UIModalPresentationFullScreen` to ensure analytics are captured correctly.
+</Warning>
+
+## Available Objective-C APIs
+
+### KDataCollector Class
+
+The main class for device data collection:
+
+<CodeGroup>
+```objc Properties
+// Shared instance
+[KDataCollector shared]
+
+// Configuration properties
+[KDataCollector shared].merchantID = @"900900";
+[KDataCollector shared].environment = KountEnvironmentProduction;
+[KDataCollector shared].debug = NO;
+[KDataCollector shared].locationCollectorConfig = LocationCollectorConfigPassive;
+[KDataCollector shared].timeoutInMS = 15000;
+
+// Device data (read-only)
+NSDictionary *deviceData = [KDataCollector shared].deviceDataForAnalytics;
+```
+
+```objc Methods
+// Set debug mode
+[[KDataCollector shared] setDebugMode:YES];
+
+// Set environment
+[[KDataCollector shared] setupEnvironment:KountEnvironmentProduction];
+
+// Configure with all parameters
+[[KDataCollector shared] configureWithMerchantID:@"900900"
+                                      environment:KountEnvironmentTest
+                                            debug:YES
+                                   locationConfig:LocationCollectorConfigRequestPermission
+                                          timeout:10000];
+
+// Collect data
+[[KDataCollector shared] collectForSessionWithSessionID:sessionID 
+                                              completion:^(NSString *sessionID, BOOL success, NSError *error) {
+    // Handle completion
+}];
+```
+</CodeGroup>
+
+### Environment Enum
+
+Available environment values:
+
+```objc
+KountEnvironmentTest        // For development/testing
+KountEnvironmentProduction  // For production releases
+```
+
+### Location Collector Configuration
+
+Available location collection modes:
+
+```objc
+LocationCollectorConfigSkip              // Don't collect location
+LocationCollectorConfigPassive           // Collect if permission already granted
+LocationCollectorConfigRequestPermission // Request location permission
+```
+
+## KountAnalyticsViewController APIs
+
+Methods available when subclassing `KountAnalyticsViewController`:
+
+```objc
+// Shared instance
+[KountAnalyticsViewController shared]
+
+// Collect with analytics
+[self collect:sessionID 
+analyticsSwitch:YES 
+   completion:^(NSString *sessionID, BOOL success, NSError *error) {
+    // Handle completion
+}];
+
+// Set environment for analytics
+[self setEnvironmentForAnalytics:KountEnvironmentTest];
+
+// Store login events
+[self storeLogInEvents:YES];
+
+// Get session ID
+NSString *sessionID = [self getSessionID];
+
+// Get epoch time
+int64_t epochTime = [self getEpochTime];
+
+// Get app session ID
+NSString *appSessionID = [KountAnalyticsViewController getAppSessionID];
+
+// Get collection status
+NSString *status = [KountAnalyticsViewController getKDataCollectionStatus];
+
+// Get collection error
+NSError *error = [KountAnalyticsViewController getKDataCollectionError];
+
+// Get device data
+NSDictionary *deviceData = [self getDeviceData];
+
+// Register background task
+[self registerBackgroundTask];
+```
+
+## KountAnalyticsTracker
+
+For advanced analytics tracking:
+
+```objc
+// Access shared instance
+KountAnalyticsTracker *tracker = [KountAnalyticsTracker shared];
+
+// Set debug mode
+tracker.isDebugMode = YES;
+
+// Start analytics
+[tracker startAnalyticsWithMerchantId:@"900900" sessionId:sessionID];
+
+// Set environment
+[tracker setEnvironmentForAnalytics:KountEnvironmentTest];
+
+// Register view controller for tracking
+[tracker registerWithViewController:self];
+
+// Collect and submit
+[tracker collectAndSubmitWithCompletion:^(BOOL success, NSError *error) {
+    if (success) {
+        NSLog(@"Analytics submitted successfully");
+    }
+}];
+
+// Stop analytics
+[tracker stopAnalytics];
+
+// Get session ID
+NSString *currentSessionID = [tracker getSessionID];
+
+// Get app session ID
+NSString *appSessionID = [KountAnalyticsTracker getAppSessionID];
+```
+
+## KountAnalyticsDelegate
+
+Implement the delegate for analytics callbacks:
+
+```objc
+// YourViewController.h
+@interface YourViewController : KountAnalyticsViewController <KountAnalyticsDelegate>
+@end
+```
+
+```objc
+// YourViewController.m
+@implementation YourViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    [KountAnalyticsTracker shared].delegate = self;
+}
+
+#pragma mark - KountAnalyticsDelegate
+
+- (void)analyticsDidCollectData:(BOOL)success error:(NSError *)error {
+    if (success) {
+        NSLog(@"Analytics data collected successfully");
+    } else {
+        NSLog(@"Analytics collection failed: %@", error.localizedDescription);
+    }
+}
+
+- (void)analyticsDidTrackEvent:(NSString *)eventType success:(BOOL)success {
+    NSLog(@"Event tracked: %@ (success: %d)", eventType, success);
+}
+
+@end
+```
+
+## Error Handling
+
+### Check Collection Status
+
+```objc
+NSString *status = [KountAnalyticsViewController getKDataCollectionStatus];
+if (status) {
+    NSLog(@"Collection status: %@", status);
+    
+    if ([status isEqualToString:@"completed"]) {
+        NSLog(@"Collection completed successfully");
+    } else if ([status isEqualToString:@"failedWithError"]) {
+        NSError *error = [KountAnalyticsViewController getKDataCollectionError];
+        NSLog(@"Collection failed: %@", error.localizedDescription);
+    }
+}
+```
+
+### Handle NSError
+
+```objc
+[[KDataCollector shared] collectForSessionWithSessionID:sessionID 
+                                              completion:^(NSString *sessionID, BOOL success, NSError *error) {
+    if (!success && error) {
+        NSLog(@"Error domain: %@", error.domain);
+        NSLog(@"Error code: %ld", (long)error.code);
+        NSLog(@"Error description: %@", error.localizedDescription);
+        
+        // Handle specific error codes
+        switch (error.code) {
+            case 0:
+                NSLog(@"Unknown error");
+                break;
+            case 1:
+                NSLog(@"System error");
+                break;
+            case 2:
+                NSLog(@"Timeout error");
+                break;
+            case 3:
+                NSLog(@"Bad parameter");
+                break;
+            case 4:
+                NSLog(@"No network");
+                break;
+            default:
+                NSLog(@"Other error");
+                break;
+        }
+    }
+}];
+```
+
+## Background Task Support
+
+```objc
+- (void)applicationDidEnterBackground:(UIApplication *)application {
+    if (@available(iOS 12.4.7, *)) {
+        [[KountAnalyticsViewController shared] registerBackgroundTask];
+    }
+}
+```
+
+## Common Patterns
+
+### Checkout Flow
+
+```objc
+@implementation CheckoutViewController
+
+- (void)beginCheckout {
+    NSString *sessionID = [[NSUUID UUID] UUIDString];
+    sessionID = [sessionID stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    
+    __weak typeof(self) weakSelf = self;
+    [[KDataCollector shared] collectForSessionWithSessionID:sessionID 
+                                                  completion:^(NSString *sessionID, BOOL success, NSError *error) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (success) {
+                [strongSelf submitOrderWithSessionID:sessionID];
+            } else {
+                [strongSelf handleCollectionError:error];
+            }
+        });
+    }];
+}
+
+- (void)submitOrderWithSessionID:(NSString *)sessionID {
+    // Send sessionID to your backend with order data
+    NSDictionary *orderData = @{
+        @"sessionID": sessionID,
+        @"amount": @99.99,
+        // ... other order details
+    };
+    // Submit to your API
+}
+
+@end
+```
+
+### Login Flow
+
+```objc
+@implementation LoginViewController
+
+- (void)handleLogin {
+    NSString *sessionID = [[NSUUID UUID] UUIDString];
+    sessionID = [sessionID stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    
+    __weak typeof(self) weakSelf = self;
+    [self collect:sessionID 
+   analyticsSwitch:YES 
+        completion:^(NSString *sessionID, BOOL success, NSError *error) {
+        [weakSelf authenticateUserWithSessionID:sessionID];
+    }];
+}
+
+- (void)storeLoginEventWithSuccess:(BOOL)success {
+    [[KountAnalyticsViewController shared] storeLogInEvents:success];
+}
+
+@end
+```
+
+## Swift vs Objective-C API Differences
+
+<Note>
+  Some Swift-specific APIs may not be available in Objective-C:
+  
+  - **Configuration Builder**: The `configure(using:)` builder pattern is Swift-only. Use direct property setters or `configureWithMerchantID:...` method instead.
+  - **Result Types**: Swift's `Result<Void, Error>` is not available. Use completion handlers with separate `success` and `error` parameters.
+  - **AnalyticsEvent Struct**: Not available in Objective-C. Use `KountAnalyticsTracker` methods directly.
+  - **TouchCoordinate, ButtonSession, SliderSession**: These structs may have limited Objective-C support.
+</Note>
+
+## Best Practices
+
+<Steps>
+  <Step title="Use Weak References">
+    Always use weak references in completion blocks to prevent retain cycles:
+    
+    ```objc
+    __weak typeof(self) weakSelf = self;
+    [[KDataCollector shared] collectForSessionWithSessionID:sessionID 
+                                                  completion:^(NSString *sessionID, BOOL success, NSError *error) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf) return;
+        // Use strongSelf here
+    }];
+    ```
+  </Step>
+  
+  <Step title="Update UI on Main Thread">
+    Completion handlers may be called on background threads:
+    
+    ```objc
+    dispatch_async(dispatch_get_main_queue(), ^{
+        // Update UI here
+    });
+    ```
+  </Step>
+  
+  <Step title="Check Availability">
+    Use `@available` for iOS version-specific APIs:
+    
+    ```objc
+    if (@available(iOS 12.4.7, *)) {
+        [[KountAnalyticsViewController shared] registerBackgroundTask];
+    }
+    ```
+  </Step>
+</Steps>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/guides/configuration">
+    Learn about all configuration options
+  </Card>
+  <Card title="Analytics Events" icon="chart-line" href="/guides/analytics-events">
+    Track user interactions and events
+  </Card>
+  <Card title="Swift Integration" icon="code" href="/guides/swift-integration">
+    View the Swift integration guide
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/kdatacollector">
+    Explore the complete API
+  </Card>
+</CardGroup>

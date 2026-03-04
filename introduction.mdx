@@ -1,0 +1,189 @@
+---
+title: "Introduction"
+description: "Get started with the Kount iOS SDK for fraud detection and device fingerprinting"
+---
+
+## Overview
+
+The Kount iOS SDK enables seamless integration of Kount's fraud detection platform into your iOS applications. It provides powerful device fingerprinting, behavioral analytics, and session management capabilities to help protect your app from fraudulent activities.
+
+<Note>
+  The SDK collects device data and user interaction patterns to create a unique digital fingerprint for each session, enabling Kount's fraud detection engine to identify and prevent fraud in real-time.
+</Note>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Device Fingerprinting" icon="fingerprint">
+    Collect comprehensive device data including hardware identifiers, OS version, screen dimensions, timezone, and location information
+  </Card>
+  
+  <Card title="Behavioral Analytics" icon="chart-line">
+    Track user interactions including touch events, button taps, slider movements, and text input patterns to detect anomalous behavior
+  </Card>
+  
+  <Card title="Session Management" icon="id-card">
+    Generate and manage unique session IDs for each transaction or user interaction to track fraud patterns across sessions
+  </Card>
+  
+  <Card title="Location Intelligence" icon="location-dot">
+    Optional location collection with configurable permissions including city-level geolocation and reverse geocoding
+  </Card>
+</CardGroup>
+
+## How It Works
+
+The Kount iOS SDK operates in three main stages:
+
+<Steps>
+  <Step title="Configuration">
+    Initialize the SDK with your Kount merchant ID and environment settings (test or production)
+  </Step>
+  
+  <Step title="Data Collection">
+    The SDK automatically collects device fingerprinting data and optionally tracks user analytics during the session
+  </Step>
+  
+  <Step title="Submission">
+    Device data is securely transmitted to Kount's servers where it's analyzed by the fraud detection engine
+  </Step>
+</Steps>
+
+Kount's backend processes this data through machine learning models and rule engines to provide real-time fraud scores and decisions for your transactions.
+
+## What Gets Collected
+
+The SDK collects various data points to create a comprehensive device fingerprint:
+
+- **Device Information**: Model, OS version, total memory, screen dimensions
+- **Identifiers**: Vendor UUID, device cookie, session ID
+- **Locale Data**: Timezone, language, country settings
+- **Location Data**: Latitude, longitude, city, state (with user permission)
+- **Behavioral Data**: Touch coordinates, UI interactions, screen flow
+- **Network Data**: Connection type and status
+- **Security Indicators**: Jailbreak detection
+
+<Warning>
+  Always ensure you have proper user consent and privacy policies in place before collecting device and behavioral data. Review Apple's App Store guidelines regarding data collection.
+</Warning>
+
+## Requirements
+
+<Tabs>
+  <Tab title="iOS Version">
+    - **Minimum**: iOS 9.3+
+    - **Recommended**: iOS 13+
+    
+    The SDK supports all iOS versions from 9.3 onwards, but iOS 13+ is recommended for optimal performance and feature support.
+  </Tab>
+  
+  <Tab title="Development Tools">
+    - **Xcode**: 11 or later
+    - **Swift**: 5.0+
+    - **Objective-C**: Compatible
+    
+    The SDK is built with Swift but includes Objective-C interoperability.
+  </Tab>
+  
+  <Tab title="Permissions">
+    Optional permissions that enhance fraud detection:
+    - **Location Services**: For geolocation data (configurable)
+    - **Background Task**: For data submission when app goes to background
+  </Tab>
+</Tabs>
+
+## Integration with Kount Platform
+
+The iOS SDK is part of Kount's comprehensive fraud prevention ecosystem:
+
+1. **Mobile SDK**: Collects device and behavioral data from your iOS app
+2. **Kount Central**: Processes data through machine learning and rules engine
+3. **Decision API**: Returns fraud scores and recommended actions
+4. **Dashboard**: Monitor transactions, review decisions, and tune rules
+
+To use this SDK, you'll need:
+- An active Kount integration account
+- A valid merchant ID from your Kount dashboard
+- Access to Kount's test or production environment
+
+<Info>
+  Don't have a Kount account yet? Visit [kount.com](https://www.kount.com/fraud-detection-software) to learn more about Kount's fraud detection platform.
+</Info>
+
+## SDK Architecture
+
+The SDK provides two main interfaces:
+
+### KDataCollector (Core Functionality)
+
+The primary interface for device data collection:
+
+```swift
+KDataCollector.shared.configure(
+    merchantID: "YOUR_MERCHANT_ID",
+    environment: .test,
+    debug: true
+)
+
+KDataCollector.shared.collectForSession(sessionID: sessionID) { 
+    sessionID, success, error in
+    // Handle completion
+}
+```
+
+### KountAnalyticsTracker (Advanced Analytics)
+
+For enhanced behavioral analytics and UI interaction tracking:
+
+```swift
+KountAnalyticsTracker.shared.startAnalytics(
+    merchantId: "YOUR_MERCHANT_ID",
+    sessionId: sessionID
+)
+
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    // Handle completion
+}
+```
+
+## Latest Version
+
+Current SDK version: **4.1.0**
+
+### What's New in 4.1.0
+- Added new UI element collection capabilities for analytics
+- Enhanced touch tracking for buttons, sliders, and steppers
+- Improved image view interaction tracking
+- Better support for modern iOS versions
+
+<Tip>
+Check the [CHANGELOG](/resources/changelog) for a complete history of updates and improvements.
+</Tip>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install the SDK using Swift Package Manager, CocoaPods, or manual integration
+  </Card>
+  
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get up and running with a complete working example in minutes
+  </Card>
+  
+  <Card title="Integration Guides" icon="book" href="/guides/swift-integration">
+    Detailed guides for advanced features and customization
+  </Card>
+  
+  <Card title="API Reference" icon="code" href="/api/kount">
+    Complete API documentation for all classes and methods
+  </Card>
+</CardGroup>
+
+## Support
+
+Need help with your integration?
+
+- **Community**: Post questions in [Kount Community](https://support.kount.com/hc/en-us/community/topics)
+- **Email**: support@kount.com
+- **Documentation**: [developer.kount.com](https://developer.kount.com)

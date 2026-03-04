@@ -1,0 +1,464 @@
+---
+title: KountAnalyticsViewController
+description: Base view controller with automatic behavioral analytics tracking
+---
+
+The `KountAnalyticsViewController` class is a subclass of `UIViewController` that provides automatic behavioral analytics tracking. By using this as your base class, all user interactions including touches, text input, and screen transitions are automatically captured without any additional code.
+
+## Overview
+
+Instead of manually registering view controllers with [`KountAnalyticsTracker`](/api/kount-analytics-tracker), you can simply inherit from `KountAnalyticsViewController` to get automatic tracking:
+
+```swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    // Automatic analytics tracking enabled
+}
+```
+
+## Singleton Instance
+
+<ResponseField name="shared" type="KountAnalyticsViewController" static>
+  Static shared instance of the KountAnalyticsViewController class.
+</ResponseField>
+
+```swift
+let analyticsVC = KountAnalyticsViewController.shared
+```
+
+## Properties
+
+<ResponseField name="delegate" type="KountAnalyticsDelegate?">
+  Delegate to receive analytics event callbacks.
+</ResponseField>
+
+<ResponseField name="isDebugMode" type="Bool">
+  Enables or disables debug logging for analytics tracking in this view controller.
+</ResponseField>
+
+**Example:**
+```swift
+class MyViewController: KountAnalyticsViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.isDebugMode = true
+        self.delegate = self
+    }
+}
+```
+
+## Lifecycle Methods
+
+The following `UIViewController` lifecycle methods are overridden to provide automatic tracking. You can override them in your subclass, but must call `super` to maintain analytics functionality:
+
+### viewDidLoad()
+
+```swift
+open override func viewDidLoad()
+```
+
+**Example:**
+```swift
+override func viewDidLoad() {
+    super.viewDidLoad() // Required for analytics
+    // Your setup code
+}
+```
+
+### viewWillAppear(_:)
+
+```swift
+open override func viewWillAppear(_ animated: Bool)
+```
+
+Automatically tracks when the view controller is about to appear.
+
+### viewDidAppear(_:)
+
+```swift
+open override func viewDidAppear(_ animated: Bool)
+```
+
+Automatically tracks when the view controller has appeared on screen.
+
+### viewWillDisappear(_:)
+
+```swift
+open override func viewWillDisappear(_ animated: Bool)
+```
+
+Automatically tracks when the view controller is about to disappear.
+
+### viewDidDisappear(_:)
+
+```swift
+open override func viewDidDisappear(_ animated: Bool)
+```
+
+Automatically tracks when the view controller has disappeared from screen.
+
+## Data Collection Methods
+
+### collect(_:analyticsSwitch:completion:)
+
+Collects device data and analytics for a specific session.
+
+```swift
+func collect(
+    _ sessionID: String?,
+    analyticsSwitch analyticsData: Bool,
+    completion completionBlock: @escaping (String, Bool, Error?) -> Void
+)
+```
+
+<ParamField path="sessionID" type="String?" required>
+  Session identifier. If `nil`, a new session ID is generated automatically.
+</ParamField>
+
+<ParamField path="analyticsData" type="Bool" required>
+  Pass `true` to include behavioral analytics, `false` for device data only
+</ParamField>
+
+<ParamField path="completionBlock" type="(String, Bool, Error?) -> Void" required>
+  Completion handler called when collection finishes
+  
+  **Parameters:**
+  - `sessionID`: The session ID used for collection
+  - `success`: `true` if collection succeeded
+  - `error`: Error object if collection failed, `nil` otherwise
+</ParamField>
+
+**Example:**
+```swift
+class CheckoutViewController: KountAnalyticsViewController {
+    func checkout() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Collection successful for session: \(sessionID)")
+                self.processPayment(sessionID: sessionID)
+            } else {
+                print("Collection failed: \(error?.localizedDescription ?? "")")
+            }
+        }
+    }
+}
+```
+
+### setEnvironmentForAnalytics(_:)
+
+Sets the Kount environment for analytics.
+
+```swift
+func setEnvironmentForAnalytics(_ env: KountEnvironment)
+```
+
+<ParamField path="env" type="KountEnvironment" required>
+  Environment to use (`.test` or `.production`)
+</ParamField>
+
+### storeLogInEvents(logInStatus:)
+
+Stores login event data.
+
+```swift
+func storeLogInEvents(logInStatus: Bool)
+```
+
+<ParamField path="logInStatus" type="Bool" required>
+  `true` if login succeeded, `false` if failed
+</ParamField>
+
+## Utility Methods
+
+### getSessionID()
+
+Gets the current session identifier.
+
+```swift
+func getSessionID() -> String
+```
+
+**Returns:** Current session ID
+
+### getEpochTime()
+
+Gets the current epoch timestamp in milliseconds.
+
+```swift
+func getEpochTime() -> Int64
+```
+
+**Returns:** Current time in milliseconds since epoch
+
+### getAppSessionID() (Static)
+
+Gets the application-wide session identifier.
+
+```swift
+class func getAppSessionID() -> String
+```
+
+**Returns:** Application session ID
+
+### getKDataCollectionStatus() (Static)
+
+Gets the current data collection status.
+
+```swift
+class func getKDataCollectionStatus() -> String?
+```
+
+**Returns:** Status string ("notStarted", "started", "completed", "failedWithError", "failedWithoutError")
+
+### getKDataCollectionError() (Static)
+
+Gets any error from data collection.
+
+```swift
+class func getKDataCollectionError() -> Error?
+```
+
+**Returns:** Error object or `nil`
+
+### getDeviceData()
+
+Gets collected device data.
+
+```swift
+func getDeviceData() -> [String: Any]
+```
+
+**Returns:** Dictionary of device information
+
+## Automatic Text Input Tracking
+
+`KountAnalyticsViewController` automatically conforms to `UITextFieldDelegate`, `UITextViewDelegate`, and `UISearchBarDelegate` to track text input behavior. These methods are open and can be overridden:
+
+### UITextFieldDelegate Methods
+
+- `textFieldShouldBeginEditing(_:)`
+- `textFieldDidBeginEditing(_:)`
+- `textFieldShouldEndEditing(_:)`
+- `textFieldDidEndEditing(_:)`
+- `textField(_:shouldChangeCharactersIn:replacementString:)`
+- `textFieldShouldClear(_:)`
+- `textFieldShouldReturn(_:)`
+
+### UITextViewDelegate Methods
+
+- `textViewShouldBeginEditing(_:)`
+- `textViewDidBeginEditing(_:)`
+- `textViewShouldEndEditing(_:)`
+- `textViewDidEndEditing(_:)`
+- `textView(_:shouldChangeTextIn:replacementText:)`
+
+### UISearchBarDelegate Methods
+
+- `searchBarShouldBeginEditing(_:)`
+- `searchBarTextDidBeginEditing(_:)`
+- `searchBarShouldEndEditing(_:)`
+- `searchBarTextDidEndEditing(_:)`
+- `searchBar(_:shouldChangeTextIn:replacementText:)`
+- `searchBar(_:textDidChange:)`
+- `searchBarSearchButtonClicked(_:)`
+- `searchBarCancelButtonClicked(_:)`
+
+**Example with text field:**
+```swift
+class LoginViewController: KountAnalyticsViewController {
+    @IBOutlet weak var emailTextField: UITextField!
+    @IBOutlet weak var passwordTextField: UITextField!
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Set view controller as delegate
+        emailTextField.delegate = self
+        passwordTextField.delegate = self
+    }
+    
+    // Optionally override delegate methods
+    override func textFieldDidBeginEditing(_ textField: UITextField) {
+        super.textFieldDidBeginEditing(textField) // Maintains analytics
+        // Your custom code
+    }
+}
+```
+
+## Touch Event Tracking
+
+Touch events are automatically tracked through overridden methods:
+
+- `touchesBegan(_:with:)` - Tracks when touches begin
+- `touchesEnded(_:with:)` - Tracks when touches end
+- `touchesMoved(_:with:)` - Tracks touch movement
+- `touchesCancelled(_:with:)` - Tracks cancelled touches
+
+<Note>
+  All touch tracking happens automatically. You don't need to override these methods unless you have specific custom behavior.
+</Note>
+
+## Real-World Example
+
+Here's a complete example from a checkout flow:
+
+```swift
+import UIKit
+import KountSDK
+
+protocol CheckoutViewControllerDelegate: AnyObject {
+    func didFinish(_ sender: CheckoutViewController)
+}
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    @IBOutlet weak var textView: UITextView?
+    @IBOutlet weak var cardNumberField: UITextField?
+    @IBOutlet weak var cvvField: UITextField?
+    @IBOutlet weak var checkoutButton: UIButton?
+    
+    weak var checkoutDelegate: CheckoutViewControllerDelegate?
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Set as text field delegate for automatic tracking
+        cardNumberField?.delegate = self
+        cvvField?.delegate = self
+        textView?.delegate = self
+        
+        // Enable debug mode
+        self.isDebugMode = true
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Generate session ID
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        // Display session info
+        textView?.text = "Collection Starting\n\n"
+        textView?.text.append("Session ID:\n\(sessionID)\n\n")
+        
+        // Collect device data and analytics
+        self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                self.textView?.text.append("Collection Successful\n")
+                print("Status: \(KountAnalyticsViewController.getKDataCollectionStatus() ?? "")")
+                
+                // Enable checkout button
+                self.checkoutButton?.isEnabled = true
+            } else {
+                self.textView?.text.append("Collection Failed\n\n")
+                if let error = error {
+                    self.textView?.text.append(error.localizedDescription)
+                    print("Error: \(KountAnalyticsViewController.getKDataCollectionError() ?? "")")
+                }
+                
+                // Show error to user
+                self.showError(error)
+            }
+        }
+    }
+    
+    @IBAction func checkoutButtonTapped(_ sender: UIButton) {
+        let sessionID = self.getSessionID()
+        
+        // Send session ID to backend for risk evaluation
+        processPayment(sessionID: sessionID)
+    }
+    
+    @IBAction func done(_ sender: AnyObject) {
+        self.checkoutDelegate?.didFinish(self)
+    }
+    
+    // MARK: - Private Methods
+    
+    private func processPayment(sessionID: String) {
+        // Send sessionID to your backend
+        // Your backend will use this sessionID when calling Kount's API
+        print("Processing payment with session ID: \(sessionID)")
+    }
+    
+    private func showError(_ error: Error?) {
+        let alert = UIAlertController(
+            title: "Error",
+            message: error?.localizedDescription ?? "An error occurred",
+            preferredStyle: .alert
+        )
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
+    }
+}
+```
+
+## When to Use KountAnalyticsViewController
+
+<CardGroup cols={2}>
+  <Card title="Use When" icon="check">
+    - You want automatic analytics tracking
+    - You're tracking checkout or login flows
+    - You need comprehensive behavioral data
+    - You want minimal integration effort
+  </Card>
+  
+  <Card title="Don't Use When" icon="xmark">
+    - You need a different base class
+    - You only need device data collection
+    - You're using SwiftUI (use KountAnalyticsTracker directly)
+    - Analytics aren't needed for that screen
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+1. **Always call super**: When overriding lifecycle or delegate methods, always call the superclass implementation:
+   ```swift
+   override func viewDidLoad() {
+       super.viewDidLoad() // Required
+       // Your code
+   }
+   ```
+
+2. **Set delegates properly**: For text fields and text views to be tracked, set the view controller as their delegate:
+   ```swift
+   textField.delegate = self
+   ```
+
+3. **Enable debug mode during development**:
+   ```swift
+   override func viewDidLoad() {
+       super.viewDidLoad()
+       #if DEBUG
+       self.isDebugMode = true
+       #endif
+   }
+   ```
+
+4. **Handle collection in viewDidAppear**: Collect data after the view has appeared:
+   ```swift
+   override func viewDidAppear(_ animated: Bool) {
+       super.viewDidAppear(animated)
+       self.collect(sessionID, analyticsSwitch: true) { ... }
+   }
+   ```
+
+5. **Check collection status**: Always check the status after collection:
+   ```swift
+   if let status = KountAnalyticsViewController.getKDataCollectionStatus() {
+       print("Collection status: \(status)")
+   }
+   ```
+
+## See Also
+
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Manual analytics tracking
+- [Kount](/api/kount) - Main SDK class
+- [Analytics Integration Guide](/analytics/integration) - Integration instructions
+- [KountAnalyticsDelegate](/api/delegates#kount-analytics-delegate) - Analytics delegate protocol

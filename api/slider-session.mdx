@@ -1,0 +1,128 @@
+---
+title: SliderSession
+description: A struct that captures detailed information about a slider interaction session, tracking value changes and gesture movements.
+---
+
+`SliderSession` represents a complete slider interaction, capturing the full journey from when a user starts adjusting a slider until they release it. It tracks both the value changes and the physical gesture coordinates, providing rich behavioral analytics data.
+
+## Properties
+
+<ResponseField name="sessionId" type="String" required>
+  A unique identifier for this slider interaction session.
+</ResponseField>
+
+<ResponseField name="startValue" type="Float" required>
+  The slider's value when the user began the interaction.
+</ResponseField>
+
+<ResponseField name="endValue" type="Float" required>
+  The slider's value when the user ended the interaction.
+</ResponseField>
+
+<ResponseField name="startCoordinates" type="CGPoint" required>
+  The screen coordinates where the user's touch began on the slider.
+</ResponseField>
+
+<ResponseField name="endCoordinates" type="CGPoint" required>
+  The screen coordinates where the user's touch ended on the slider.
+</ResponseField>
+
+<ResponseField name="dimensions" type="CGSize" required>
+  The width and height of the slider control.
+</ResponseField>
+
+<ResponseField name="timestamp" type="Int64" required>
+  The epoch timestamp (in milliseconds) when the slider interaction was completed.
+</ResponseField>
+
+## Initializer
+
+```swift
+init(
+    sessionId: String,
+    startValue: Float,
+    endValue: Float,
+    startCoordinates: CGPoint,
+    endCoordinates: CGPoint,
+    dimensions: CGSize,
+    timestamp: Int64
+)
+```
+
+Creates a new `SliderSession` instance with complete information about a slider interaction.
+
+### Parameters
+
+- `sessionId`: Unique identifier for this session
+- `startValue`: The slider's initial value
+- `endValue`: The slider's final value
+- `startCoordinates`: Where the touch began
+- `endCoordinates`: Where the touch ended
+- `dimensions`: The slider's size
+- `timestamp`: When the interaction completed (epoch milliseconds)
+
+## Usage
+
+`SliderSession` is used with the `recordSliderSession(_:)` method of the `AnalyticsServicing` protocol. It captures detailed information about how users interact with sliders, including the magnitude of value changes and the precision of their gestures. This data can reveal user behavior patterns such as how quickly they adjust values or whether they make fine-tuned adjustments.
+
+### Example
+
+```swift
+import KountSDK
+import UIKit
+
+class ViewController: UIViewController {
+    var sliderStartValue: Float = 0
+    var sliderStartCoordinates: CGPoint = .zero
+    
+    @IBAction func sliderTouchDown(_ sender: UISlider, event: UIEvent) {
+        sliderStartValue = sender.value
+        if let touch = event.allTouches?.first {
+            sliderStartCoordinates = touch.location(in: sender)
+        }
+    }
+    
+    @IBAction func sliderTouchUp(_ sender: UISlider, event: UIEvent) {
+        let endValue = sender.value
+        var endCoordinates = CGPoint.zero
+        
+        if let touch = event.allTouches?.first {
+            endCoordinates = touch.location(in: sender)
+        }
+        
+        // Create a slider session
+        let session = SliderSession(
+            sessionId: UUID().uuidString,
+            startValue: sliderStartValue,
+            endValue: endValue,
+            startCoordinates: sliderStartCoordinates,
+            endCoordinates: endCoordinates,
+            dimensions: sender.bounds.size,
+            timestamp: Int64(Date().timeIntervalSince1970 * 1000)
+        )
+        
+        // Record the slider session for analytics
+        let tracker = KountAnalyticsTracker.shared
+        // Using the AnalyticsServicing protocol method
+        // analyticsService.recordSliderSession(session)
+    }
+}
+
+// Example with manual values
+let sliderSession = SliderSession(
+    sessionId: "slider-session-456",
+    startValue: 0.25,
+    endValue: 0.75,
+    startCoordinates: CGPoint(x: 50, y: 22),
+    endCoordinates: CGPoint(x: 200, y: 22),
+    dimensions: CGSize(width: 250, height: 44),
+    timestamp: 1678901234567
+)
+```
+
+## See Also
+
+- [AnalyticsServicing](/api/analytics-servicing) - Protocol that defines the `recordSliderSession(_:)` method
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main class for analytics tracking
+- [TouchCoordinate](/api/touch-coordinate) - For tracking individual touch points
+- [ButtonSession](/api/button-session) - For tracking button interaction sessions

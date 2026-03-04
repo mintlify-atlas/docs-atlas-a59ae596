@@ -1,0 +1,271 @@
+---
+title: "Code Examples"
+description: "Complete working code examples for integrating the Kount iOS SDK"
+---
+
+## Overview
+
+This page provides complete working code examples for integrating the Kount iOS SDK into your iOS application. All examples are taken from the official Kount iOS SDK example app.
+
+<Note>
+For the complete example application, visit the [Kount iOS SDK GitHub repository](https://github.com/Kount/kount-ios-sdk).
+</Note>
+
+## Basic Setup and Configuration
+
+Configure the Kount SDK in your `AppDelegate.swift` during application launch:
+
+```swift AppDelegate.swift
+import UIKit
+import KountSDK
+
+@UIApplicationMain
+class AppDelegate: UIResponder, UIApplicationDelegate {
+
+    var window: UIWindow?
+    var sessionID : String = ""
+
+    func application(_ application: UIApplication, 
+                     didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+        
+        // Configure the Data Collector
+        KDataCollector.shared.debug = true
+        
+        // Set your Merchant ID
+        KDataCollector.shared.merchantID = "900900" // Insert your valid merchant ID
+        
+        // Set the location collection configuration
+        KDataCollector.shared.locationCollectorConfig = LocationCollectorConfig.requestPermission
+        
+        // Set environment (use .production for released apps)
+        KDataCollector.shared.environment = KountEnvironment.test
+        
+        // Enable analytics data collection
+        let analyticsData = true
+        KountAnalyticsViewController().setEnvironmentForAnalytics(KDataCollector.shared.environment)
+        
+        return true
+    }
+    
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        if #available(*, iOS 12.4.7) {
+            KountAnalyticsViewController().registerBackgroundTask()
+        }
+    }
+}
+```
+
+<Tip>
+For production apps, always set `KDataCollector.shared.environment` to `KountEnvironment.production` and set `debug` to `false`.
+</Tip>
+
+## Basic Data Collection
+
+Collect device data with a session ID:
+
+```swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Generate a unique session ID
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        // Collect data with analytics enabled
+        KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { (sessionID, success, error) in
+            if success {
+                print("Collection Successful")
+                print(KountAnalyticsViewController.getKDataCollectionStatus() as Any)
+            } else {
+                print("Collection Failed")
+                if let error = error {
+                    print(error.localizedDescription)
+                    print(KountAnalyticsViewController.getKDataCollectionError() as Any)
+                }
+            }
+        }
+    }
+}
+```
+
+## Analytics Tracking Example
+
+Track user interactions and screen views by extending `KountAnalyticsViewController`:
+
+```swift ViewController.swift
+import UIKit
+import KountSDK
+
+class ViewController: KountAnalyticsViewController, CheckoutViewControllerDelegate {
+
+    @IBOutlet weak var merchant: UILabel?
+    @IBOutlet weak var environment: UILabel?
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Display current configuration
+        merchant!.text = KDataCollector.shared.merchantID
+        
+        switch KDataCollector.shared.environment {
+        case KountEnvironment.test:
+            environment!.text = "Test"
+        case KountEnvironment.production:
+            environment!.text = "Production"
+        default:
+            environment!.text = "Unknown"
+        }
+    }
+
+    override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+        if segue.identifier == "Checkout" {
+            let navigationController = segue.destination
+            
+            // IMPORTANT: For analytics data capture on iOS 13+,
+            // set modal presentation style to fullscreen
+            navigationController.modalPresentationStyle = .fullScreen
+            
+            let controller = navigationController.childViewControllers[0] as! CheckoutViewController
+            controller.checkoutDelegate = self
+        }
+    }
+    
+    func didFinish(_ sender: CheckoutViewController) {
+        self.dismiss(animated: true, completion: nil)
+    }
+}
+```
+
+<Warning>
+For analytics data to be captured correctly on iOS 13 and later, modal presentation style must be set to `.fullScreen`.
+</Warning>
+
+## Custom Configuration Example
+
+Customize the SDK configuration for specific use cases:
+
+```swift
+import KountSDK
+
+// Configure with custom settings
+KDataCollector.shared.debug = false // Disable debug logging for production
+KDataCollector.shared.merchantID = "YOUR_MERCHANT_ID"
+
+// Location collection options:
+// - .collect: Collect location data without requesting permission
+// - .requestPermission: Request location permission and collect if granted
+// - .skip: Skip location collection entirely
+KDataCollector.shared.locationCollectorConfig = LocationCollectorConfig.requestPermission
+
+// Set appropriate environment
+KDataCollector.shared.environment = KountEnvironment.production
+```
+
+## Error Handling Patterns
+
+Properly handle errors during data collection:
+
+```swift
+import KountSDK
+
+func performDataCollection(sessionID: String) {
+    KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { (sessionID, success, error) in
+        if success {
+            // Collection succeeded
+            print("Data collection successful for session: \(sessionID)")
+            
+            // Get collection status
+            if let status = KountAnalyticsViewController.getKDataCollectionStatus() {
+                print("Collection status: \(status)")
+            }
+            
+            // Proceed with your app flow
+            self.proceedWithTransaction(sessionID: sessionID)
+            
+        } else {
+            // Collection failed
+            print("Data collection failed")
+            
+            if let error = error {
+                // Handle specific error
+                print("Error: \(error.localizedDescription)")
+                
+                // Get detailed error information
+                if let errorDetails = KountAnalyticsViewController.getKDataCollectionError() {
+                    print("Error details: \(errorDetails)")
+                }
+                
+                // Show error to user or log for debugging
+                self.handleCollectionError(error)
+            } else {
+                // No error object provided
+                print("Collection failed without error details")
+            }
+            
+            // Decide whether to proceed or retry
+            self.handleCollectionFailure()
+        }
+    }
+}
+
+func handleCollectionError(_ error: Error) {
+    // Implement your error handling logic
+    // For example: show alert to user, log to analytics, retry collection, etc.
+}
+
+func handleCollectionFailure() {
+    // Implement failure handling
+    // For example: retry, skip collection, or block transaction
+}
+
+func proceedWithTransaction(sessionID: String) {
+    // Continue with your app's transaction flow
+    // Send sessionID to your backend with transaction data
+}
+```
+
+## Background Task Registration
+
+Register background tasks for iOS 12.4.7 and later:
+
+```swift
+func applicationDidEnterBackground(_ application: UIApplication) {
+    if #available(*, iOS 12.4.7) {
+        KountAnalyticsViewController().registerBackgroundTask()
+    }
+}
+```
+
+## Complete Example App
+
+For a fully working example application demonstrating all SDK features, including:
+
+- Complete app setup and configuration
+- Data collection implementation
+- Analytics tracking
+- Error handling
+- UI integration
+
+Visit the [Kount iOS SDK GitHub repository](https://github.com/Kount/kount-ios-sdk) and explore the `CheckoutExampleSwift` project.
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="API Reference" icon="code" href="/api-reference/kdatacollector">
+    Explore the complete API documentation
+  </Card>
+  <Card title="Best Practices" icon="lightbulb" href="/integration/best-practices">
+    Learn integration best practices
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/integration/troubleshooting">
+    Solve common integration issues
+  </Card>
+  <Card title="Support" icon="life-ring" href="/resources/support">
+    Get help from Kount support
+  </Card>
+</CardGroup>

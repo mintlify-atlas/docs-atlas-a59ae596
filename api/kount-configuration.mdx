@@ -1,0 +1,199 @@
+---
+title: "KountConfiguration"
+description: "Configuration struct and builder for customizing the Kount SDK"
+---
+
+## Overview
+
+The `KountConfiguration` struct defines the configuration settings for the Kount SDK. Use `KountConfigurationBuilder` to create configurations with a fluent API pattern.
+
+## KountConfiguration
+
+A struct that holds all configuration parameters for the SDK.
+
+```swift
+public struct KountConfiguration {
+    public var merchantID: String
+    public var environment: KountEnvironment
+    public var locationCollectorConfig: LocationCollectorConfig
+    public var timeoutInMS: Int
+    public var debug: Bool
+}
+```
+
+### Properties
+
+<ParamField path="merchantID" type="String" required>
+  Your unique Kount merchant identifier. This identifies your organization to the Kount service.
+</ParamField>
+
+<ParamField path="environment" type="KountEnvironment" required>
+  The Kount environment to use. Either `.test` for testing or `.production` for live traffic.
+</ParamField>
+
+<ParamField path="locationCollectorConfig" type="LocationCollectorConfig" required>
+  Controls how location data is collected. Options are `.skip`, `.passive`, or `.requestPermission`.
+</ParamField>
+
+<ParamField path="timeoutInMS" type="Int" required>
+  Timeout in milliseconds for data collection operations. Default is defined in SDK constants.
+</ParamField>
+
+<ParamField path="debug" type="Bool" required>
+  Enables debug logging when `true`. Useful for development and troubleshooting.
+</ParamField>
+
+### Default Configuration
+
+```swift
+public static let `default`: KountConfiguration
+```
+
+The SDK provides a default configuration that can be used as a starting point.
+
+## KountConfigurationBuilder
+
+A builder class for creating `KountConfiguration` instances using a fluent API.
+
+```swift
+public class KountConfigurationBuilder {
+    public init(baseConfig: KountConfiguration = .default)
+    public func withMerchantID(_ merchantID: String) -> KountConfigurationBuilder
+    public func withEnvironment(_ environment: KountEnvironment) -> KountConfigurationBuilder
+    public func withLocationConfig(_ locationConfig: LocationCollectorConfig) -> KountConfigurationBuilder
+    public func withTimeout(_ timeoutInMS: Int) -> KountConfigurationBuilder
+    public func withDebugMode(_ debug: Bool) -> KountConfigurationBuilder
+    public func build() -> KountConfiguration
+}
+```
+
+### Builder Methods
+
+<ParamField path="withMerchantID(_:)" type="(String) -> KountConfigurationBuilder">
+  Sets the merchant ID for the configuration.
+  
+  **Parameters:**
+  - `merchantID`: Your Kount merchant identifier
+  
+  **Returns:** The builder instance for method chaining
+</ParamField>
+
+<ParamField path="withEnvironment(_:)" type="(KountEnvironment) -> KountConfigurationBuilder">
+  Sets the environment for the configuration.
+  
+  **Parameters:**
+  - `environment`: Either `.test` or `.production`
+  
+  **Returns:** The builder instance for method chaining
+</ParamField>
+
+<ParamField path="withLocationConfig(_:)" type="(LocationCollectorConfig) -> KountConfigurationBuilder">
+  Sets the location collection behavior.
+  
+  **Parameters:**
+  - `locationConfig`: One of `.skip`, `.passive`, or `.requestPermission`
+  
+  **Returns:** The builder instance for method chaining
+</ParamField>
+
+<ParamField path="withTimeout(_:)" type="(Int) -> KountConfigurationBuilder">
+  Sets the timeout for data collection operations.
+  
+  **Parameters:**
+  - `timeoutInMS`: Timeout in milliseconds
+  
+  **Returns:** The builder instance for method chaining
+</ParamField>
+
+<ParamField path="withDebugMode(_:)" type="(Bool) -> KountConfigurationBuilder">
+  Enables or disables debug logging.
+  
+  **Parameters:**
+  - `debug`: `true` to enable debug mode, `false` to disable
+  
+  **Returns:** The builder instance for method chaining
+</ParamField>
+
+<ParamField path="build()" type="() -> KountConfiguration">
+  Builds and returns the final configuration.
+  
+  **Returns:** A `KountConfiguration` instance with the specified settings
+</ParamField>
+
+## Usage with configure(using:)
+
+The recommended way to configure the SDK is using the `configure(using:)` method with a closure:
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.passive)
+        .withTimeout(10000)
+        .withDebugMode(false)
+}
+```
+
+### Basic Configuration
+
+```swift
+// Configure with merchant ID and production environment
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+}
+```
+
+### Development Configuration
+
+```swift
+// Configuration for development/testing
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.test)
+        .withDebugMode(true)
+        .withTimeout(15000)
+}
+```
+
+### Privacy-Focused Configuration
+
+```swift
+// Skip location collection for privacy
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+        .withLocationConfig(.skip)
+}
+```
+
+## Direct Configuration Methods
+
+For Objective-C compatibility or simpler use cases, you can also configure directly:
+
+```swift
+// Set properties directly
+Kount.shared.merchantID = "123456"
+Kount.shared.environment = .production
+Kount.shared.locationCollectorConfig = .passive
+Kount.shared.timeoutInMS = 10000
+Kount.shared.setDebugMode(true)
+```
+
+## Notes
+
+- Always configure the SDK before calling `collectForSession(sessionID:completion:)`
+- The merchant ID is required and must be valid
+- Use `.test` environment during development and `.production` for live apps
+- Debug mode should be disabled in production builds
+- The builder pattern allows for clean, readable configuration code
+
+## See Also
+
+- [KountEnvironment](/api/kount-environment) - Environment configuration
+- [LocationCollectorConfig](/api/location-collector-config) - Location collection settings
+- [Kount](/api/kount) - Main SDK class

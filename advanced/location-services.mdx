@@ -1,0 +1,404 @@
+---
+title: "Location Services"
+description: "Configure location data collection for enhanced fraud detection"
+---
+
+## Overview
+
+Location data provides valuable context for fraud detection by identifying geographic anomalies and verifying user location claims. The Kount iOS SDK collects city-level location data when properly configured, balancing fraud prevention with user privacy.
+
+## LocationCollectorConfig Options
+
+The SDK provides three location collection modes:
+
+```swift
+public enum LocationCollectorConfig: Int {
+    case skip                // Do not collect location data
+    case passive             // Use existing location if available
+    case requestPermission   // Request location permission from user
+}
+```
+
+### Configuration Examples
+
+<Tabs>
+  <Tab title="Skip Collection">
+    ```swift
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withEnvironment(.production)
+            .withLocationConfig(.skip)
+    }
+    ```
+    Use when location is not relevant to your fraud model or to respect user privacy preferences.
+  </Tab>
+  
+  <Tab title="Passive Collection">
+    ```swift
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withEnvironment(.production)
+            .withLocationConfig(.passive)
+    }
+    ```
+    Collects location data only if the app already has permission. Does not prompt the user.
+  </Tab>
+  
+  <Tab title="Request Permission">
+    ```swift
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withEnvironment(.production)
+            .withLocationConfig(.requestPermission)
+    }
+    ```
+    Actively requests location permission if not already granted.
+  </Tab>
+</Tabs>
+
+## Requesting Location Permissions
+
+When using `.requestPermission`, configure your Info.plist:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We use your location to verify your identity and prevent fraud.</string>
+
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>We use your location to verify your identity and prevent fraud.</string>
+```
+
+<Warning>
+Provide clear, user-friendly descriptions explaining why location access improves security. Generic or vague descriptions may cause App Store rejection.
+</Warning>
+
+### Permission Timing
+
+Request location permission at appropriate moments:
+
+<Steps>
+  <Step title="After onboarding">
+    Request permission after users understand your app's value proposition
+  </Step>
+  
+  <Step title="Before high-risk actions">
+    Request just before checkout, login, or account creation
+  </Step>
+  
+  <Step title="With context">
+    Explain how location helps protect the user's account
+  </Step>
+</Steps>
+
+### Example Permission Flow
+
+```swift
+import CoreLocation
+
+class CheckoutViewController: UIViewController, CLLocationManagerDelegate {
+    let locationManager = CLLocationManager()
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        locationManager.delegate = self
+    }
+    
+    func requestLocationForCheckout() {
+        let status = locationManager.authorizationStatus
+        
+        switch status {
+        case .notDetermined:
+            showLocationExplanation()
+        case .authorizedWhenInUse, .authorizedAlways:
+            proceedWithCheckout()
+        case .denied, .restricted:
+            // Proceed without location
+            proceedWithCheckout()
+        @unknown default:
+            proceedWithCheckout()
+        }
+    }
+    
+    func showLocationExplanation() {
+        let alert = UIAlertController(
+            title: "Protect Your Account",
+            message: "We use your location to verify this transaction and prevent unauthorized purchases.",
+            preferredStyle: .alert
+        )
+        
+        alert.addAction(UIAlertAction(title: "Enable", style: .default) { _ in
+            self.locationManager.requestWhenInUseAuthorization()
+        })
+        
+        alert.addAction(UIAlertAction(title: "Not Now", style: .cancel) { _ in
+            self.proceedWithCheckout()
+        })
+        
+        present(alert, animated: true)
+    }
+    
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        if manager.authorizationStatus == .authorizedWhenInUse ||
+           manager.authorizationStatus == .authorizedAlways {
+            proceedWithCheckout()
+        }
+    }
+    
+    func proceedWithCheckout() {
+        // Collect Kount data with location
+        Kount.shared.collectForSession(sessionID: sessionId) { sessionId, success, error in
+            // Proceed with transaction
+        }
+    }
+}
+```
+
+## City-Level Location Collection
+
+The SDK collects approximate location data, not precise coordinates:
+
+### Collected Data Fields
+
+According to `KDataCollectorKeys.Internal`:
+
+```swift
+public static let city: String
+public static let state: String
+public static let country: String
+public static let isoCountryCode: String
+public static let postalCode: String
+public static let locationLatitude: String
+public static let locationLongitude: String
+public static let locationDate: String
+```
+
+<Info>
+While latitude/longitude are collected, they are typically rounded or obscured to city-level precision before transmission.
+</Info>
+
+### Reverse Geocoding
+
+The SDK performs reverse geocoding to convert coordinates to address components:
+
+```swift
+public static let organization: String
+public static let street: String
+public static let reverseGeocodeElapsedTime: String
+```
+
+## Privacy Considerations
+
+### Data Minimization
+
+The SDK implements privacy-preserving practices:
+
+- **City-level granularity**: Location is not precise enough to identify home addresses
+- **No background tracking**: Location is only collected during SDK data collection
+- **No location history**: Past locations are not stored or tracked over time
+- **Optional collection**: Apps can disable location entirely with `.skip`
+
+### Compliance Requirements
+
+<AccordionGroup>
+  <Accordion title="GDPR (Europe)">
+    - Obtain explicit consent before collecting location data
+    - Provide clear information about location usage in privacy policy
+    - Allow users to opt out or delete their location data
+    - Document legal basis (legitimate interest for fraud prevention)
+  </Accordion>
+  
+  <Accordion title="CCPA (California)">
+    - Disclose location data collection in privacy notices
+    - Provide opt-out mechanism via "Do Not Sell My Personal Information"
+    - Honor consumer data deletion requests
+    - Respond to consumer data access requests
+  </Accordion>
+  
+  <Accordion title="App Store Requirements">
+    - Declare location usage in Info.plist with clear descriptions
+    - Only request location when necessary for app functionality
+    - Do not use location data for advertising without explicit consent
+    - Disclose third-party data sharing (Kount) in privacy nutrition labels
+  </Accordion>
+</AccordionGroup>
+
+## When Location Improves Fraud Detection
+
+Location data is most valuable in these scenarios:
+
+<CardGroup cols={2}>
+  <Card title="Geographic Velocity" icon="plane">
+    Detect impossible travel patterns (e.g., transactions from different continents within minutes)
+  </Card>
+  
+  <Card title="Billing Verification" icon="map-pin">
+    Validate that transaction location matches billing address country
+  </Card>
+  
+  <Card title="High-Risk Regions" icon="triangle-exclamation">
+    Flag transactions from locations with historically high fraud rates
+  </Card>
+  
+  <Card title="Behavioral Consistency" icon="user-check">
+    Verify location matches user's typical geographic patterns
+  </Card>
+</CardGroup>
+
+### Use Case Examples
+
+<Tabs>
+  <Tab title="E-Commerce">
+    **Scenario**: User checking out with expensive electronics
+    
+    **Value**: Verify transaction location matches shipping address and historical purchase locations
+    
+    **Configuration**: `.requestPermission` during checkout
+  </Tab>
+  
+  <Tab title="Financial Services">
+    **Scenario**: User logging into banking app
+    
+    **Value**: Detect account takeover attempts from unusual locations
+    
+    **Configuration**: `.passive` to avoid friction, upgrade to `.requestPermission` for high-risk operations
+  </Tab>
+  
+  <Tab title="Gaming">
+    **Scenario**: In-app purchases of virtual currency
+    
+    **Value**: Prevent account sharing and unauthorized purchases
+    
+    **Configuration**: `.passive` to collect data without interrupting gameplay
+  </Tab>
+  
+  <Tab title="Social Apps">
+    **Scenario**: User creating new account
+    
+    **Value**: Detect fake account creation from fraud farms
+    
+    **Configuration**: `.requestPermission` during registration if fraud is high
+  </Tab>
+</Tabs>
+
+## Configuration Best Practices
+
+### Choosing the Right Mode
+
+```swift
+func configureLocationForRiskProfile() {
+    let locationConfig: LocationCollectorConfig
+    
+    if isHighRiskTransaction() {
+        // Request permission for high-value transactions
+        locationConfig = .requestPermission
+    } else if hasExistingPermission() {
+        // Use passive mode if we already have permission
+        locationConfig = .passive
+    } else {
+        // Skip for low-risk scenarios
+        locationConfig = .skip
+    }
+    
+    Kount.shared.configure { builder in
+        builder.withLocationConfig(locationConfig)
+    }
+}
+```
+
+### Dynamic Configuration
+
+Adjust location collection based on risk assessment:
+
+```swift
+class RiskBasedKountConfig {
+    func configureForTransaction(amount: Decimal, isNewUser: Bool) {
+        var config: LocationCollectorConfig = .skip
+        
+        if amount > 100 || isNewUser {
+            config = .requestPermission
+        } else if amount > 25 {
+            config = .passive
+        }
+        
+        Kount.shared.configure { builder in
+            builder.withLocationConfig(config)
+        }
+    }
+}
+```
+
+## Handling Location Errors
+
+The SDK tracks location collection issues:
+
+```swift
+// Soft errors related to location
+KDataCollectorKeys.SoftError.permissionDenied
+KDataCollectorKeys.SoftError.serviceUnavailable
+KDataCollectorKeys.SoftError.timeout
+KDataCollectorKeys.SoftError.addressFieldsUnavailable
+KDataCollectorKeys.SoftError.addressNotCollected
+```
+
+### Checking Location Status
+
+```swift
+Kount.shared.collectForSession(sessionID: sessionId) { sessionId, success, error in
+    if let error = error as NSError? {
+        if error.domain == KDataCollectorConstants.errorDomain {
+            switch error.code {
+            case KDataCollectorConstants.ErrorCode.noNetwork:
+                print("Network unavailable for location lookup")
+            default:
+                print("Location collection error: \(error)")
+            }
+        }
+    }
+}
+```
+
+<Note>
+Location collection failures do not prevent data submission. The SDK gracefully handles missing location data.
+</Note>
+
+## Testing Location Collection
+
+### Debug Mode Logging
+
+Enable debug mode to see location collection details:
+
+```swift
+Kount.shared.debug = true
+Kount.shared.collectForSession(sessionID: sessionId) { sessionId, success, error in
+    // Check console for location collection logs
+}
+```
+
+### Simulator Testing
+
+Simulate different locations in Xcode:
+
+1. Run app in Simulator
+2. **Features** > **Location** > Choose a location
+3. Verify SDK collects location data
+
+### Device Testing
+
+1. Install on physical device
+2. Reset location permissions: **Settings** > **Privacy** > **Location Services**
+3. Test permission flow
+4. Verify location data in debug logs
+
+## Related Resources
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/quickstart/configuration">
+    Learn about all SDK configuration options
+  </Card>
+  <Card title="Debugging" icon="bug" href="/advanced/debugging">
+    Debug location collection issues
+  </Card>
+</CardGroup>

@@ -1,0 +1,486 @@
+---
+title: Analytics Tracking
+description: How behavioral analytics enhance fraud detection in the Kount iOS SDK
+---
+
+Kount's behavioral analytics track user interactions within your app to identify patterns that distinguish legitimate users from fraudsters. This page explains what analytics data is collected, how it enhances fraud detection, and how to implement tracking in your iOS app.
+
+## Overview
+
+Behavioral analytics capture how users interact with your app—touches, taps, gestures, and navigation patterns. These subtle behavioral signals help Kount:
+
+- Detect bot activity and automated fraud scripts
+- Identify unusual interaction patterns
+- Distinguish between genuine users and fraudsters
+- Provide additional context for risk evaluation
+
+<Info>
+Analytics tracking is **optional** but highly recommended. Enabling it significantly improves fraud detection accuracy.
+</Info>
+
+## What Events Are Tracked
+
+The SDK automatically captures these behavioral events:
+
+### Touch Events
+
+Raw touch interactions on the screen:
+
+```swift
+public struct TouchCoordinate {
+    public let timestamp: Int64        // When the touch occurred
+    public let xCoordinate: Float     // X position on screen
+    public let yCoordinate: Float     // Y position on screen
+}
+```
+
+**Tracked phases:**
+- `began`: User first touches the screen
+- `moved`: User drags finger across screen
+- `ended`: User lifts finger from screen
+- `cancelled`: Touch event was interrupted
+
+### Button Interactions
+
+Detailed button tap analytics:
+
+```swift
+public struct ButtonSession {
+    public let sessionId: String              // Unique session identifier
+    public let title: String?                 // Button title/label
+    public let buttonType: UIButton.ButtonType // Button style type
+    public let tapBeginTimestamp: Int64       // When tap started
+    public let tapEndTimestamp: Int64         // When tap ended
+    public let isLongPressed: Bool            // Long press detection
+    public let coordinates: CGPoint           // Button position
+    public let dimensions: CGSize             // Button size
+}
+```
+
+**Captured for:**
+- Standard UIButtons
+- Color well buttons
+- Custom button types
+
+### Slider Interactions
+
+Slider manipulation patterns:
+
+```swift
+public struct SliderSession {
+    public let sessionId: String              // Unique session identifier
+    public let startValue: Float              // Initial slider value
+    public let endValue: Float                // Final slider value
+    public let startCoordinates: CGPoint      // Starting touch position
+    public let endCoordinates: CGPoint        // Ending touch position
+    public let dimensions: CGSize             // Slider size
+    public let timestamp: Int64               // When interaction occurred
+}
+```
+
+### UI Control Events
+
+The SDK also tracks:
+- **Stepper controls**: Value changes and tap patterns
+- **Page controls**: Page navigation and swipe gestures
+- **Text input**: Focus, editing, and typing patterns (not content)
+- **Search bars**: Search interaction patterns
+- **Image views**: Tap and long-press interactions
+
+<Warning>
+The SDK **does not** collect:
+- Text content typed by users
+- Passwords or sensitive input
+- Screenshots or visual content
+- User personal information
+</Warning>
+
+## How Analytics Enhance Fraud Detection
+
+Behavioral analytics reveal patterns that distinguish human behavior from automated fraud:
+
+### Velocity Patterns
+
+```swift
+// Legitimate user: natural touch velocity
+Touch at t=0ms: (100, 200)
+Touch at t=150ms: (120, 210)
+Touch at t=300ms: (145, 225)
+// Smooth, human-like movement
+
+// Potential bot: unnatural velocity
+Touch at t=0ms: (100, 200)
+Touch at t=10ms: (500, 600)  // Impossible speed
+Touch at t=20ms: (100, 200)  // Instant return
+// Robotic, suspicious pattern
+```
+
+### Interaction Timing
+
+Buttons track precise tap duration:
+
+```swift
+let tapDuration = session.tapEndTimestamp - session.tapBeginTimestamp
+
+// Human: 50-300ms typical tap duration
+// Bot: Often <10ms or exactly the same every time
+```
+
+### Navigation Patterns
+
+Screen appearance tracking reveals suspicious behavior:
+
+```swift
+// Normal user: logical navigation flow
+Home → Product → Cart → Checkout → Payment
+Time: 3min 45sec total
+
+// Suspicious: Unrealistically fast progression
+Home → Cart → Checkout → Payment
+Time: 8 seconds total (likely automated)
+```
+
+### Device Hold Patterns
+
+Motion and orientation data (collected by the SDK) help identify:
+- Device stability during interaction
+- Natural hand movements vs. emulator behavior
+- Real device vs. virtual device patterns
+
+## Implementing Analytics Tracking
+
+### Step 1: Enable Analytics in Data Collection
+
+Set the `analyticsSwitch` parameter to `true` when collecting data:
+
+```swift
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+
+KDataCollector.shared.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+    if success {
+        print("Analytics data collected successfully")
+    } else {
+        print("Collection failed: \(error?.localizedDescription ?? "Unknown")")
+    }
+}
+```
+
+### Step 2: Extend KountAnalyticsViewController
+
+The easiest way to enable automatic tracking is to inherit from `KountAnalyticsViewController`:
+
+```swift ViewController.swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Configure analytics if needed
+        self.isDebugMode = true
+        self.delegate = self
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Collect data with analytics enabled
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Collection completed with analytics")
+            }
+        }
+    }
+}
+```
+
+**Benefits of inheriting:**
+- ✅ Automatic touch tracking on all gestures
+- ✅ Automatic screen appearance/disappearance tracking
+- ✅ Built-in text field and text view tracking
+- ✅ Search bar interaction tracking
+- ✅ No manual event wiring required
+
+### Step 3: Set Analytics Environment
+
+Match your data collection environment:
+
+```swift AppDelegate.swift
+import KountSDK
+
+func application(_ application: UIApplication, 
+                 didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+    
+    // Configure data collector
+    KDataCollector.shared.environment = .test
+    KDataCollector.shared.merchantID = "900900"
+    
+    // Set analytics environment to match
+    KountAnalyticsViewController().setEnvironmentForAnalytics(.test)
+    
+    return true
+}
+```
+
+## Using KountAnalyticsTracker
+
+For more granular control, use `KountAnalyticsTracker` directly:
+
+### Configure the Tracker
+
+```swift
+import KountSDK
+
+let tracker = KountAnalyticsTracker.shared
+
+// Enable debug logging
+tracker.isDebugMode = true
+
+// Set delegate for callbacks
+tracker.delegate = self
+
+// Set environment
+tracker.setEnvironmentForAnalytics(.test)
+
+// Start analytics tracking
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+tracker.startAnalytics(merchantId: "900900", sessionId: sessionID)
+```
+
+### Register View Controllers
+
+Manually register view controllers for tracking:
+
+```swift
+class PaymentViewController: UIViewController {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Register this view controller for analytics
+        KountAnalyticsTracker.shared.register(viewController: self)
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        // Track screen appearance
+        KountAnalyticsTracker.shared.trackScreenAppearance(
+            viewControllerName: String(describing: type(of: self))
+        )
+    }
+    
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        
+        // Track screen disappearance
+        KountAnalyticsTracker.shared.trackScreenDisappearance(
+            viewControllerName: String(describing: type(of: self))
+        )
+    }
+}
+```
+
+### Manual Event Tracking
+
+Track custom events manually:
+
+```swift
+// Track custom analytics event
+let event = AnalyticsEvent(
+    eventType: "product_view",
+    parameters: [
+        "product_id": "12345",
+        "category": "electronics",
+        "price": 299.99
+    ]
+)
+
+KountAnalyticsTracker.shared.trackEvent(event)
+```
+
+### Collect and Submit Analytics
+
+```swift
+// Collect and submit all tracked analytics
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    if success {
+        print("Analytics submitted successfully")
+    } else {
+        print("Analytics submission failed: \(error?.localizedDescription ?? "Unknown")")
+    }
+}
+
+// Stop analytics tracking
+KountAnalyticsTracker.shared.stopAnalytics()
+```
+
+## Analytics Delegate
+
+Implement the delegate protocol for real-time notifications:
+
+```swift
+extension CheckoutViewController: KountAnalyticsDelegate {
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("Analytics collection completed")
+        } else {
+            print("Analytics error: \(error?.localizedDescription ?? "Unknown")")
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Event tracked: \(eventType), success: \(success)")
+    }
+}
+```
+
+## Background Task Support
+
+Ensure analytics are submitted even if the app is backgrounded:
+
+```swift AppDelegate.swift
+func applicationDidEnterBackground(_ application: UIApplication) {
+    // Register background task to complete analytics submission
+    if #available(iOS 12.4.7, *) {
+        KountAnalyticsViewController().registerBackgroundTask()
+    }
+}
+```
+
+## Login Event Tracking
+
+Track login events for account security:
+
+```swift
+// Track successful login
+KountAnalyticsTracker.shared.storeLogInEvents(logInStatus: true)
+
+// Track failed login
+KountAnalyticsTracker.shared.storeLogInEvents(logInStatus: false)
+
+// Retrieve logged events
+let loginEvents = KountAnalyticsTracker.logInEvents
+print("Login events: \(loginEvents)")
+```
+
+## Debugging Analytics
+
+### Enable Debug Mode
+
+```swift
+KountAnalyticsTracker.shared.isDebugMode = true
+KountAnalyticsViewController.shared.isDebugMode = true
+```
+
+### View Collected Session Data
+
+```swift
+// Get input field sessions
+let inputSessions = KountAnalyticsTracker.shared.getInputSessions()
+print("Input sessions: \(inputSessions)")
+
+// Get button sessions
+let buttonSessions = KountAnalyticsTracker.shared.updateButtonSessions([]) // Pass empty to get
+print("Button sessions: \(buttonSessions)")
+
+// Get slider sessions
+let sliderSessions = KountAnalyticsTracker.shared.updateSliderSessions([])
+print("Slider sessions: \(sliderSessions)")
+
+// Get device data with analytics
+let deviceData = KountAnalyticsTracker.shared.getDeviceData()
+print("Device data: \(deviceData)")
+```
+
+### Console Logging
+
+```swift
+// Log debug messages
+KountAnalyticsTracker.shared.collectorDebugMessage("Custom debug info")
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Enable for Key Flows" icon="route">
+    Always enable analytics for high-risk flows: checkout, login, account creation, and payment method changes.
+  </Card>
+  
+  <Card title="Use KountAnalyticsViewController" icon="layer-group">
+    Inherit from `KountAnalyticsViewController` for automatic tracking. It's the easiest and most comprehensive approach.
+  </Card>
+  
+  <Card title="Match Environments" icon="equals">
+    Ensure analytics environment matches your data collector environment (test or production).
+  </Card>
+  
+  <Card title="Test with Real Devices" icon="mobile">
+    Test analytics on physical devices, not just simulators. Touch patterns differ significantly.
+  </Card>
+</CardGroup>
+
+## Modal Presentation Style
+
+<Warning>
+**Important for iOS 13+**: Set modal presentation style to `.fullScreen` for complete analytics capture.
+</Warning>
+
+```swift
+override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
+    if segue.identifier == "Checkout" {
+        let navigationController = segue.destination
+        
+        // Required for complete analytics tracking on iOS 13+
+        navigationController.modalPresentationStyle = .fullScreen
+    }
+}
+```
+
+The default `.pageSheet` or `.formSheet` styles on iOS 13+ can prevent proper touch event tracking.
+
+## Performance Considerations
+
+Analytics tracking is lightweight and optimized:
+
+- Touch events are batched before submission
+- Data is compressed before network transmission
+- Tracking runs on background threads
+- Minimal impact on UI responsiveness
+
+```swift
+// Force immediate submission if needed (e.g., app about to terminate)
+KountAnalyticsTracker.shared.forceDataSubmission()
+```
+
+## Privacy and Analytics
+
+Analytics tracking respects user privacy:
+
+✅ **What's collected:**
+- Touch coordinates and timing
+- Button tap patterns
+- Screen navigation flow
+- UI control interactions
+
+❌ **What's NOT collected:**
+- Text content from fields
+- Passwords or sensitive input
+- Personal information
+- Screenshots or visual data
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Data Collection" icon="database" href="/concepts/data-collection">
+    Learn about device fingerprint data collection
+  </Card>
+  
+  <Card title="Session Management" icon="id-card" href="/concepts/session-management">
+    Understand how to manage session IDs properly
+  </Card>
+</CardGroup>

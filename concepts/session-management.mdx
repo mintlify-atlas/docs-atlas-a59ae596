@@ -1,0 +1,360 @@
+---
+title: Session Management
+description: Understanding session IDs and how to manage them effectively in the Kount SDK
+---
+
+Session IDs are the critical link between device data collection and your transaction risk evaluation. This page explains what session IDs are, how to generate them properly, and best practices for managing sessions throughout your app.
+
+## What is a Session ID?
+
+A session ID is a unique identifier that:
+
+- Links collected device data to a specific transaction or user action
+- Allows Kount to correlate multiple data points for fraud analysis
+- Serves as the reference key when querying risk scores from Kount's API
+- Must be passed to both the SDK and your backend Kount API calls
+
+<Info>
+Think of a session ID as a "collection receipt" — you generate it before collection, use it to collect device data, then include it when you ask Kount to evaluate the transaction.
+</Info>
+
+## Session ID Format Requirements
+
+<Warning>
+Session IDs must meet these requirements:
+- Maximum length: 32 characters
+- Allowed characters: alphanumeric (A-Z, a-z, 0-9)
+- No special characters or hyphens
+- Must be unique per transaction
+</Warning>
+
+The SDK will return an error if your session ID doesn't meet these requirements:
+
+```swift
+KDataCollectorConstants.ErrorMessage.sessionIDFormat
+// "Session ID must be alphanumeric and max 32 characters"
+```
+
+## Generating Session IDs
+
+The recommended approach is to use a UUID with hyphens removed:
+
+```swift
+// Generate a properly formatted session ID
+var sessionID = UUID().uuidString
+sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+
+print(sessionID)
+// Output: "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6"
+```
+
+### Alternative Generation Methods
+
+```swift
+// Method 1: Use SDK's built-in generator
+let sessionID = KountAnalyticsViewController().getSessionID()
+
+// Method 2: Custom prefix with timestamp
+let timestamp = Date().timeIntervalSince1970
+let sessionID = "TXN\(Int(timestamp))\(UUID().uuidString.prefix(20))"
+    .replacingOccurrences(of: "-", with: "")
+
+// Method 3: Server-generated session ID
+// Your backend generates the ID and returns it to the app
+fetchSessionIDFromServer { sessionID in
+    // Use the server-provided ID
+    KDataCollector.shared.collectForSession(sessionID: sessionID) { ... }
+}
+```
+
+## Session Lifecycle
+
+A typical session follows this lifecycle:
+
+<Steps>
+  <Step title="Generation">
+    Create a unique session ID when the user begins a transaction flow.
+    
+    ```swift
+    let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    ```
+  </Step>
+  
+  <Step title="Collection">
+    Pass the session ID to the SDK to collect device data.
+    
+    ```swift
+    KDataCollector.shared.collectForSession(sessionID: sessionID) { id, success, error in
+        // Handle collection result
+    }
+    ```
+  </Step>
+  
+  <Step title="Storage">
+    Store the session ID to include in your transaction API call.
+    
+    ```swift
+    // Store in your transaction model
+    self.currentTransaction.kountSessionID = sessionID
+    ```
+  </Step>
+  
+  <Step title="Backend Integration">
+    Send the session ID to your backend along with transaction details.
+    
+    ```swift
+    submitTransaction(amount: amount, sessionID: sessionID)
+    ```
+  </Step>
+  
+  <Step title="Risk Evaluation">
+    Your backend includes the session ID in the Kount RIS API request.
+    
+    ```json
+    {
+      "SESS": "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6",
+      "MACK": "Y",
+      // other transaction fields
+    }
+    ```
+  </Step>
+  
+  <Step title="Expiration">
+    The session is complete. Generate a new ID for the next transaction.
+  </Step>
+</Steps>
+
+## Best Practices
+
+### Do's
+
+<AccordionGroup>
+  <Accordion title="Generate fresh IDs for each transaction" icon="rotate">
+    Always create a new session ID for every transaction attempt. This ensures accurate fraud detection and prevents data mixing.
+    
+    ```swift
+    func startCheckout() {
+        // Generate new ID every time
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        collectDeviceData(sessionID: sessionID)
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="Use the same ID throughout the transaction" icon="link">
+    Once generated, use the exact same session ID for:
+    - SDK data collection
+    - Your backend API calls
+    - Kount RIS API requests
+    
+    ```swift
+    let sessionID = generateSessionID()
+    
+    // Step 1: Collect device data
+    await collectDeviceData(sessionID: sessionID)
+    
+    // Step 2: Submit to your backend with the same ID
+    await submitToBackend(sessionID: sessionID, orderData: order)
+    ```
+  </Accordion>
+  
+  <Accordion title="Store session IDs securely" icon="lock">
+    If you need to persist session IDs (e.g., for async processing), store them securely and associate them with the correct transaction.
+    
+    ```swift
+    // Store in Keychain or secure storage
+    KeychainManager.save(sessionID: sessionID, forTransactionID: txnID)
+    ```
+  </Accordion>
+</AccordionGroup>
+
+### Don'ts
+
+<Warning>
+**Never do these:**
+
+- ❌ Reuse session IDs across multiple transactions
+- ❌ Share session IDs between different users
+- ❌ Use hardcoded or predictable session IDs
+- ❌ Include PII (email, phone, name) in session IDs
+- ❌ Store session IDs in user-accessible locations (UserDefaults, plain text files)
+</Warning>
+
+## App Session ID vs Transaction Session IDs
+
+The SDK distinguishes between two types of session identifiers:
+
+### App Session ID
+
+A persistent identifier for the entire app session:
+
+```swift
+// Automatically generated when SDK initializes
+let appSessionID = KountAnalyticsTracker.getAppSessionID()
+
+print("App session: \(appSessionID)")
+// Used internally for analytics correlation
+```
+
+The app session ID:
+- Persists across multiple transactions within the same app launch
+- Helps correlate behavioral patterns across different screens
+- Is automatically managed by the SDK
+- Should **not** be used as transaction session IDs
+
+### Transaction Session IDs
+
+Unique identifiers for each transaction or data collection event:
+
+```swift
+// Generate new ID for each transaction
+let txnSessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+
+// Use for specific transaction
+self.collect(txnSessionID, analyticsSwitch: true) { sessionID, success, error in
+    // This sessionID is what you'll send to Kount RIS API
+}
+```
+
+<Info>
+**Key Difference**: The app session ID tracks the overall app usage, while transaction session IDs link specific device data collections to individual transactions.
+</Info>
+
+## Session Management Patterns
+
+### Pattern 1: Per-Transaction Generation
+
+Generate a session ID at the start of each transaction flow:
+
+```swift CheckoutManager.swift
+class CheckoutManager {
+    private var currentSessionID: String?
+    
+    func beginCheckout() {
+        // Generate new session ID
+        currentSessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        // Start data collection
+        collectDeviceData()
+    }
+    
+    private func collectDeviceData() {
+        guard let sessionID = currentSessionID else { return }
+        
+        KDataCollector.shared.collectForSession(sessionID: sessionID) { id, success, error in
+            if success {
+                self.proceedToPayment()
+            }
+        }
+    }
+    
+    func submitTransaction(orderData: Order) {
+        guard let sessionID = currentSessionID else { return }
+        
+        // Include session ID in transaction
+        API.submitOrder(order: orderData, kountSessionID: sessionID)
+    }
+    
+    func completeCheckout() {
+        // Clear session ID after completion
+        currentSessionID = nil
+    }
+}
+```
+
+### Pattern 2: Pre-Generated Sessions
+
+Generate session IDs from your backend before collection:
+
+```swift
+func startCheckout() {
+    // Step 1: Request session ID from backend
+    API.createCheckoutSession { result in
+        switch result {
+        case .success(let session):
+            // Backend returns: { "sessionId": "ABC123...", "orderId": "ORD-456" }
+            self.collectWithBackendSession(sessionID: session.sessionId)
+            
+        case .failure(let error):
+            // Fall back to client-generated ID
+            let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            self.collectWithBackendSession(sessionID: sessionID)
+        }
+    }
+}
+
+private func collectWithBackendSession(sessionID: String) {
+    KDataCollector.shared.collectForSession(sessionID: sessionID) { id, success, error in
+        // Collection complete with backend-coordinated ID
+    }
+}
+```
+
+## Troubleshooting Common Issues
+
+### Issue: "Session ID format error"
+
+```swift
+// ❌ Wrong: Contains hyphens
+let sessionID = UUID().uuidString
+// "A1B2C3D4-E5F6-G7H8-I9J0-K1L2M3N4O5P6" (too long, has hyphens)
+
+// ✅ Correct: Hyphens removed
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+// "A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6" (32 characters, alphanumeric)
+```
+
+### Issue: Reusing session IDs
+
+```swift
+// ❌ Wrong: Reusing session ID
+class PaymentViewController {
+    static let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    
+    func processPayment() {
+        // This reuses the same ID for all users and transactions!
+        KDataCollector.shared.collectForSession(sessionID: Self.sessionID) { ... }
+    }
+}
+
+// ✅ Correct: Generate fresh ID each time
+class PaymentViewController {
+    func processPayment() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        KDataCollector.shared.collectForSession(sessionID: sessionID) { ... }
+    }
+}
+```
+
+### Issue: Mismatched session IDs
+
+Ensure the same session ID is used everywhere:
+
+```swift
+// ❌ Wrong: Different IDs in SDK vs backend
+let sdkSessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+KDataCollector.shared.collectForSession(sessionID: sdkSessionID) { id, success, error in
+    // Using a DIFFERENT session ID for backend!
+    let backendSessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    submitToBackend(sessionID: backendSessionID) // ❌ IDs don't match
+}
+
+// ✅ Correct: Same ID everywhere
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+KDataCollector.shared.collectForSession(sessionID: sessionID) { id, success, error in
+    // Use the SAME session ID
+    submitToBackend(sessionID: sessionID) // ✅ IDs match
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Data Collection" icon="database" href="/concepts/data-collection">
+    Learn what device data is collected using session IDs
+  </Card>
+  
+  <Card title="Quick Start Guide" icon="rocket" href="/quickstart">
+    See a complete implementation example with session management
+  </Card>
+</CardGroup>

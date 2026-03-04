@@ -1,0 +1,447 @@
+---
+title: KountAnalyticsTracker
+description: Advanced behavioral analytics and fraud detection tracking
+---
+
+The `KountAnalyticsTracker` class provides comprehensive behavioral analytics tracking for iOS applications. It automatically captures user interactions including touches, button taps, slider movements, text input, and screen navigation to build a behavioral profile for fraud detection.
+
+## Singleton Instance
+
+<ResponseField name="shared" type="KountAnalyticsTracker" required>
+  Shared singleton instance of the KountAnalyticsTracker class.
+</ResponseField>
+
+```swift
+let tracker = KountAnalyticsTracker.shared
+```
+
+## Properties
+
+<ResponseField name="delegate" type="KountAnalyticsDelegate?">
+  Delegate to receive analytics event callbacks. Implement this protocol to be notified of data collection and event tracking.
+</ResponseField>
+
+<ResponseField name="isDebugMode" type="Bool">
+  Enables or disables debug logging for analytics tracking.
+</ResponseField>
+
+<ResponseField name="appSessionID" type="String" static>
+  Static property containing the application-wide session identifier for analytics tracking.
+</ResponseField>
+
+<ResponseField name="logInEvents" type="[[String: Any]]" static>
+  Static array storing login event data for analytics.
+</ResponseField>
+
+## Configuration Methods
+
+### configure(_:)
+
+Configures the analytics tracker with a configuration object.
+
+```swift
+func configure(_ configuration: KountConfigurable)
+```
+
+<ParamField path="configuration" type="KountConfigurable" required>
+  Configuration object conforming to `KountConfigurable` protocol with `merchantId`, `sessionId`, and `isDebugMode` properties
+</ParamField>
+
+**Example:**
+```swift
+struct AnalyticsConfig: KountConfigurable {
+    let merchantId: String = "900900"
+    let sessionId: String
+    let isDebugMode: Bool = true
+}
+
+let config = AnalyticsConfig(sessionId: "abc123")
+KountAnalyticsTracker.shared.configure(config)
+```
+
+### startAnalytics(merchantId:sessionId:)
+
+Starts analytics tracking with merchant and session identifiers.
+
+```swift
+func startAnalytics(merchantId: String, sessionId: String)
+```
+
+<ParamField path="merchantId" type="String" required>
+  Your Kount merchant identifier
+</ParamField>
+
+<ParamField path="sessionId" type="String" required>
+  Unique session identifier for this analytics session
+</ParamField>
+
+**Example:**
+```swift
+let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+KountAnalyticsTracker.shared.startAnalytics(
+    merchantId: "900900",
+    sessionId: sessionID
+)
+```
+
+### stopAnalytics()
+
+Stops analytics tracking and clears the current session.
+
+```swift
+func stopAnalytics()
+```
+
+**Example:**
+```swift
+KountAnalyticsTracker.shared.stopAnalytics()
+```
+
+## Data Collection Methods
+
+### collectAndSubmit(completion:)
+
+Collects all tracked analytics data and submits it to Kount servers.
+
+```swift
+func collectAndSubmit(completion: @escaping (Bool, Error?) -> Void)
+```
+
+<ParamField path="completion" type="(Bool, Error?) -> Void" required>
+  Completion handler called when submission finishes
+  
+  **Parameters:**
+  - `success`: `true` if submission succeeded
+  - `error`: Error object if submission failed, `nil` otherwise
+</ParamField>
+
+**Example:**
+```swift
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    if success {
+        print("Analytics data submitted successfully")
+    } else {
+        print("Submission failed: \(error?.localizedDescription ?? "")")
+    }
+}
+```
+
+### collect(_:analyticsSwitch:completion:)
+
+Collects device data with optional analytics for a specific session.
+
+```swift
+func collect(
+    _ sessionID: String?,
+    analyticsSwitch analyticsData: Bool,
+    completion completionBlock: @escaping (String, Bool, Error?) -> Void
+)
+```
+
+<ParamField path="sessionID" type="String?" required>
+  Session identifier. If `nil`, a new session ID is generated
+</ParamField>
+
+<ParamField path="analyticsData" type="Bool" required>
+  Pass `true` to include behavioral analytics data, `false` for device data only
+</ParamField>
+
+<ParamField path="completionBlock" type="(String, Bool, Error?) -> Void" required>
+  Completion handler with session ID, success flag, and optional error
+</ParamField>
+
+## View Controller Registration
+
+### register(viewController:)
+
+Registers a view controller for automatic analytics tracking.
+
+```swift
+func register(viewController: UIViewController)
+```
+
+<ParamField path="viewController" type="UIViewController" required>
+  The view controller to track. Touch events and lifecycle events will be automatically captured.
+</ParamField>
+
+**Example:**
+```swift
+class CheckoutViewController: UIViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        KountAnalyticsTracker.shared.register(viewController: self)
+    }
+}
+```
+
+<Note>
+  For easier integration, consider using [`KountAnalyticsViewController`](/api/kount-analytics-view-controller) as your base class instead of manually registering view controllers.
+</Note>
+
+## Environment and Configuration
+
+### setEnvironmentForAnalytics(_:)
+
+Sets the Kount environment for analytics submissions.
+
+```swift
+func setEnvironmentForAnalytics(_ env: KountEnvironment)
+```
+
+<ParamField path="env" type="KountEnvironment" required>
+  Environment to use (`.test` or `.production`)
+</ParamField>
+
+**Example:**
+```swift
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.production)
+```
+
+## Session and Event Methods
+
+### getSessionID()
+
+Gets the current analytics session identifier.
+
+```swift
+func getSessionID() -> String
+```
+
+**Returns:** Current session ID string
+
+### getEpochTime()
+
+Gets the current epoch timestamp in milliseconds.
+
+```swift
+func getEpochTime() -> Int64
+```
+
+**Returns:** Current time in milliseconds since epoch
+
+### getAppSessionID() (Static)
+
+Gets the application-wide session identifier.
+
+```swift
+class func getAppSessionID() -> String
+```
+
+**Returns:** Application session ID
+
+**Example:**
+```swift
+let appSessionID = KountAnalyticsTracker.getAppSessionID()
+print("App Session: \(appSessionID)")
+```
+
+### storeLogInEvents(logInStatus:)
+
+Stores login event data for analytics.
+
+```swift
+func storeLogInEvents(logInStatus: Bool)
+```
+
+<ParamField path="logInStatus" type="Bool" required>
+  `true` if login succeeded, `false` if failed
+</ParamField>
+
+**Example:**
+```swift
+func userDidLogin(success: Bool) {
+    KountAnalyticsTracker.shared.storeLogInEvents(logInStatus: success)
+}
+```
+
+## Status and Diagnostics
+
+### getKDataCollectionStatus() (Static)
+
+Gets the current status of data collection.
+
+```swift
+class func getKDataCollectionStatus() -> String?
+```
+
+**Returns:** Status string or `nil`
+
+**Possible values:**
+- `"notStarted"` - Collection hasn't started
+- `"started"` - Collection in progress
+- `"completed"` - Collection completed successfully
+- `"failedWithError"` - Collection failed with error
+- `"failedWithoutError"` - Collection failed without specific error
+
+### getKDataCollectionError() (Static)
+
+Gets any error that occurred during data collection.
+
+```swift
+class func getKDataCollectionError() -> Error?
+```
+
+**Returns:** Error object or `nil` if no error occurred
+
+**Example:**
+```swift
+if let error = KountAnalyticsTracker.getKDataCollectionError() {
+    print("Collection error: \(error.localizedDescription)")
+}
+```
+
+### getDeviceData()
+
+Gets the collected device data dictionary.
+
+```swift
+func getDeviceData() -> [String: Any]
+```
+
+**Returns:** Dictionary containing device information
+
+## Touch Event Tracking
+
+### handleTouchBegan(_:event:)
+
+Handles touch began events. Part of the `TouchEventHandling` protocol.
+
+```swift
+func handleTouchBegan(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+### handleTouchMoved(_:event:)
+
+Handles touch moved events.
+
+```swift
+func handleTouchMoved(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+### handleTouchEnded(_:event:)
+
+Handles touch ended events.
+
+```swift
+func handleTouchEnded(_ touches: Set<UITouch>, event: UIEvent?)
+```
+
+<Note>
+  These methods are called automatically when using `KountAnalyticsViewController` or after calling `register(viewController:)`.
+</Note>
+
+## Advanced Event Processing
+
+The tracker provides methods to process specific UI component interactions:
+
+- `processButtonEvents(_:)` - Process button tap events
+- `processSliderEvents(_:)` - Process slider value change events
+- `processStepperEvents(_:)` - Process stepper events
+- `processPageControlEvents(_:)` - Process page control events
+- `processImageViewEvents(_:)` - Process image view interaction events
+
+## Delegate Protocol
+
+Implement the `KountAnalyticsDelegate` protocol to receive analytics callbacks:
+
+```swift
+@objc protocol KountAnalyticsDelegate {
+    @objc optional func analyticsDidCollectData(_ success: Bool, error: Error?)
+    @objc optional func analyticsDidTrackEvent(_ eventType: String, success: Bool)
+}
+```
+
+**Example:**
+```swift
+class AnalyticsManager: KountAnalyticsDelegate {
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("Analytics data collected successfully")
+        } else {
+            print("Collection failed: \(error?.localizedDescription ?? "")")
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Tracked event: \(eventType), success: \(success)")
+    }
+}
+
+let manager = AnalyticsManager()
+KountAnalyticsTracker.shared.delegate = manager
+```
+
+## Complete Usage Example
+
+```swift
+import UIKit
+import KountSDK
+
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+    ) -> Bool {
+        // Start analytics tracking
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        KountAnalyticsTracker.shared.startAnalytics(
+            merchantId: "900900",
+            sessionId: sessionID
+        )
+        KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.test)
+        KountAnalyticsTracker.shared.isDebugMode = true
+        
+        return true
+    }
+}
+
+class CheckoutViewController: UIViewController, KountAnalyticsDelegate {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Set up delegate
+        KountAnalyticsTracker.shared.delegate = self
+        
+        // Register for automatic tracking
+        KountAnalyticsTracker.shared.register(viewController: self)
+    }
+    
+    func processCheckout() {
+        // Collect and submit analytics data
+        KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+            if success {
+                print("Analytics submitted")
+                print("Status: \(KountAnalyticsTracker.getKDataCollectionStatus() ?? "")")
+                self.completeCheckout()
+            } else {
+                print("Analytics submission failed: \(error?.localizedDescription ?? "")")
+                if let collectionError = KountAnalyticsTracker.getKDataCollectionError() {
+                    print("Collection error: \(collectionError)")
+                }
+            }
+        }
+    }
+    
+    func completeCheckout() {
+        // Process payment with session ID
+        let sessionID = KountAnalyticsTracker.shared.getSessionID()
+        // Send sessionID to backend
+    }
+    
+    // MARK: - KountAnalyticsDelegate
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        print("Data collection completed: \(success)")
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Event tracked: \(eventType)")
+    }
+}
+```
+
+## See Also
+
+- [KountAnalyticsViewController](/api/kount-analytics-view-controller) - Base view controller with automatic tracking
+- [Kount](/api/kount) - Main SDK class
+- [Analytics Guide](/analytics/overview) - Behavioral analytics overview

@@ -1,0 +1,406 @@
+---
+title: "Swift Integration Guide"
+description: "Complete guide to integrating the Kount iOS SDK in your Swift application"
+---
+
+## Overview
+
+The Kount iOS SDK provides comprehensive device data collection and analytics capabilities for Swift applications. This guide walks you through the complete integration process.
+
+## Prerequisites
+
+Before you begin, ensure you have:
+- iOS 12.4.7 or later
+- Xcode 12.0 or later
+- A valid Kount Merchant ID
+- KountSDK.xcframework added to your project
+
+## Installation
+
+<Steps>
+  <Step title="Add the Framework">
+    Drag `KountSDK.xcframework` into your Xcode project and ensure it's added to your app target.
+  </Step>
+  
+  <Step title="Import KountSDK">
+    Import the SDK in any Swift file where you need to use it:
+    
+    ```swift
+    import KountSDK
+    ```
+  </Step>
+</Steps>
+
+## Basic Integration
+
+### Configuration in AppDelegate
+
+Configure the SDK when your app launches. Add the following to your `AppDelegate.swift`:
+
+```swift
+import UIKit
+import KountSDK
+
+@UIApplicationMain
+class AppDelegate: UIResponder, UIApplicationDelegate {
+    
+    func application(_ application: UIApplication, 
+                     didFinishLaunchingWithOptions launchOptions: [UIApplicationLaunchOptionsKey: Any]?) -> Bool {
+        
+        // Configure the SDK
+        KDataCollector.shared.debug = true
+        KDataCollector.shared.merchantID = "900900" // Your Merchant ID
+        KDataCollector.shared.locationCollectorConfig = .requestPermission
+        KDataCollector.shared.environment = .test
+        
+        return true
+    }
+}
+```
+
+<Note>
+  Use `.test` environment during development and `.production` for your released app.
+</Note>
+
+### Using Kount Singleton
+
+You can use either `Kount.shared` or `KDataCollector.shared`. Both provide the same functionality:
+
+<Tabs>
+  <Tab title="Kount.shared">
+    ```swift
+    Kount.shared.merchantID = "900900"
+    Kount.shared.environment = .test
+    Kount.shared.debug = true
+    Kount.shared.locationCollectorConfig = .requestPermission
+    Kount.shared.timeoutInMS = 10000
+    ```
+  </Tab>
+  
+  <Tab title="KDataCollector.shared">
+    ```swift
+    KDataCollector.shared.merchantID = "900900"
+    KDataCollector.shared.environment = .test
+    KDataCollector.shared.debug = true
+    KDataCollector.shared.locationCollectorConfig = .requestPermission
+    KDataCollector.shared.timeoutInMS = 10000
+    ```
+  </Tab>
+</Tabs>
+
+## Data Collection
+
+### Collecting Device Data
+
+Collect device data with a session ID:
+
+```swift
+// Generate a unique session ID
+var sessionID = UUID().uuidString
+sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+
+// Collect device data
+KDataCollector.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+    if success {
+        print("Collection successful for session: \(sessionID)")
+        // Proceed with your business logic
+    } else {
+        if let error = error {
+            print("Collection failed: \(error.localizedDescription)")
+        } else {
+            print("Collection failed without error")
+        }
+    }
+}
+```
+
+### Collecting with Analytics
+
+To collect both device data and analytics:
+
+```swift
+var sessionID = UUID().uuidString
+sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+
+KDataCollector.shared.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+    if success {
+        print("Collection successful")
+        // Check collection status
+        if let status = KDataCollector.getKDataCollectionStatus() {
+            print("Status: \(status)")
+        }
+    } else {
+        print("Collection failed")
+        if let error = error {
+            print("Error: \(error.localizedDescription)")
+            // Check error details
+            if let collectionError = KDataCollector.getKDataCollectionError() {
+                print("Collection error: \(collectionError)")
+            }
+        }
+    }
+}
+```
+
+## Advanced Integration
+
+### Using KountAnalyticsViewController
+
+For automatic analytics tracking, inherit from `KountAnalyticsViewController`:
+
+```swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        
+        var sessionID = UUID().uuidString
+        sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+        
+        // Collect data with analytics
+        self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+            if success {
+                print("Collection successful")
+            } else {
+                if let error = error {
+                    print("Error: \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+}
+```
+
+<Warning>
+  For iOS 13.0 or later, set `modalPresentationStyle = .fullScreen` on view controllers to ensure analytics data is captured correctly.
+</Warning>
+
+### Configuration Builder Pattern
+
+Use the builder pattern for more complex configurations:
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.test)
+        .withLocationConfig(.requestPermission)
+        .withTimeout(10000)
+        .withDebugMode(true)
+}
+```
+
+### Builder with KDataCollector
+
+```swift
+KDataCollector.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.production)
+        .withLocationConfig(.passive)
+        .withTimeout(15000)
+        .withDebugMode(false)
+}
+```
+
+## Error Handling
+
+### Checking Collection Status
+
+Use the `KDataCollectorStatus` enum to track collection state:
+
+```swift
+if let status = KDataCollector.getKDataCollectionStatus() {
+    switch status {
+    case "notStarted":
+        print("Collection not started")
+    case "started":
+        print("Collection in progress")
+    case "completed":
+        print("Collection completed successfully")
+    case "failedWithError":
+        print("Collection failed with error")
+    case "failedWithoutError":
+        print("Collection failed without specific error")
+    default:
+        print("Unknown status")
+    }
+}
+```
+
+### Retrieving Error Details
+
+```swift
+if let error = KDataCollector.getKDataCollectionError() {
+    print("Collection error: \(error.localizedDescription)")
+    
+    // Handle specific error codes
+    let nsError = error as NSError
+    switch nsError.code {
+    case 0: // Unknown
+        print("Unknown error")
+    case 1: // NSError
+        print("System error")
+    case 2: // Timeout
+        print("Collection timed out")
+    case 3: // Bad parameter
+        print("Invalid parameter")
+    case 4: // No network
+        print("Network unavailable")
+    default:
+        print("Error code: \(nsError.code)")
+    }
+}
+```
+
+## Background Task Support
+
+Register background tasks to ensure data collection completes:
+
+```swift
+func applicationDidEnterBackground(_ application: UIApplication) {
+    if #available(iOS 12.4.7, *) {
+        KountAnalyticsViewController().registerBackgroundTask()
+    }
+}
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Generate Unique Session IDs">
+    Always generate a unique session ID for each collection:
+    
+    ```swift
+    var sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    ```
+  </Step>
+  
+  <Step title="Handle Completion Asynchronously">
+    The completion handler may be called on a background thread. Update UI on the main thread:
+    
+    ```swift
+    KDataCollector.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+        DispatchQueue.main.async {
+            // Update UI here
+        }
+    }
+    ```
+  </Step>
+  
+  <Step title="Use Appropriate Environment">
+    Always use `.production` environment for released apps:
+    
+    ```swift
+    #if DEBUG
+    KDataCollector.shared.environment = .test
+    #else
+    KDataCollector.shared.environment = .production
+    #endif
+    ```
+  </Step>
+  
+  <Step title="Handle Errors Gracefully">
+    Always check for errors and provide fallback behavior:
+    
+    ```swift
+    if !success {
+        // Log error for debugging
+        if let error = error {
+            logError(error)
+        }
+        // Continue with app flow
+        proceedWithoutCollection()
+    }
+    ```
+  </Step>
+</Steps>
+
+## Common Integration Patterns
+
+### Checkout Flow Integration
+
+```swift
+class CheckoutViewController: UIViewController {
+    
+    func beginCheckout() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        KDataCollector.shared.collectForSession(sessionID: sessionID) { [weak self] sessionID, success, error in
+            guard let self = self else { return }
+            
+            DispatchQueue.main.async {
+                if success {
+                    // Pass sessionID to your backend with the transaction
+                    self.submitOrder(with: sessionID)
+                } else {
+                    // Handle error - decide whether to proceed or retry
+                    self.handleCollectionError(error)
+                }
+            }
+        }
+    }
+    
+    private func submitOrder(with sessionID: String) {
+        // Send sessionID along with order data to your backend
+        let orderData = [
+            "sessionID": sessionID,
+            "amount": 99.99,
+            // ... other order details
+        ]
+        // Submit to your API
+    }
+}
+```
+
+### Login Flow Integration
+
+```swift
+class LoginViewController: KountAnalyticsViewController {
+    
+    func handleLogin() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        // Collect data with analytics
+        self.collect(sessionID, analyticsSwitch: true) { [weak self] sessionID, success, error in
+            self?.authenticateUser(with: sessionID)
+        }
+    }
+    
+    func storeLoginEvent(success: Bool) {
+        KountAnalyticsViewController().storeLogInEvents(logInStatus: success)
+    }
+}
+```
+
+## Device Data Access
+
+Access collected device data if needed:
+
+```swift
+let deviceData = KDataCollector.shared.deviceDataForAnalytics
+print("Device data: \(deviceData)")
+
+// Or using Kount singleton
+let deviceData2 = Kount.shared.deviceDataForAnalytics
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Configuration" icon="gear" href="/guides/configuration">
+    Learn about all available configuration options
+  </Card>
+  <Card title="Analytics Events" icon="chart-line" href="/guides/analytics-events">
+    Track user interactions and custom events
+  </Card>
+  <Card title="Objective-C Integration" icon="code" href="/guides/objective-c-integration">
+    Integrate the SDK in Objective-C projects
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/kount">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>

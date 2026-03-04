@@ -1,0 +1,351 @@
+---
+title: "Installation"
+description: "Learn how to install the Kount iOS SDK using Swift Package Manager, CocoaPods, or manual integration"
+---
+
+## Installation Methods
+
+The Kount iOS SDK supports multiple installation methods to fit your project's needs. Choose the method that works best for your development workflow.
+
+<CardGroup cols={3}>
+  <Card title="Swift Package Manager" icon="swift">
+    Recommended for modern iOS projects
+  </Card>
+  <Card title="CocoaPods" icon="cube">
+    Popular dependency manager
+  </Card>
+  <Card title="Manual XCFramework" icon="file-zipper">
+    Direct framework integration
+  </Card>
+</CardGroup>
+
+## Swift Package Manager (Recommended)
+
+Swift Package Manager is Apple's official dependency manager and is the recommended way to integrate the Kount SDK.
+
+<Steps>
+  <Step title="Open Your Project">
+    Open your project in Xcode 11 or later.
+  </Step>
+  
+  <Step title="Add Package Dependency">
+    Navigate to **File > Add Packages...** (or **File > Swift Packages > Add Package Dependency...** in older Xcode versions)
+  </Step>
+  
+  <Step title="Enter Repository URL">
+    Enter the Kount iOS SDK repository URL:
+    
+    ```
+    https://github.com/Kount/kount-ios-sdk
+    ```
+  </Step>
+  
+  <Step title="Select Version">
+    Choose the version rule:
+    - **Up to Next Major Version**: `4.1.0` (recommended)
+    - **Exact Version**: Select a specific version
+    - **Branch**: Use `main` for latest (not recommended for production)
+  </Step>
+  
+  <Step title="Add to Target">
+    Select your app target and click **Add Package**. Xcode will download and integrate the SDK.
+  </Step>
+  
+  <Step title="Import the SDK">
+    In your Swift files, import the SDK:
+    
+    ```swift
+    import KountSDK
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Swift Package Manager automatically handles dependency resolution and updates, making it the easiest way to keep your SDK version current.
+</Tip>
+
+## CocoaPods
+
+If your project uses CocoaPods, you can integrate the Kount SDK through your Podfile.
+
+<Steps>
+  <Step title="Install CocoaPods">
+    If you haven't already, install CocoaPods:
+    
+    ```bash
+    sudo gem install cocoapods
+    ```
+  </Step>
+  
+  <Step title="Initialize Podfile">
+    If you don't have a Podfile, create one in your project directory:
+    
+    ```bash
+    pod init
+    ```
+  </Step>
+  
+  <Step title="Add Kount SDK to Podfile">
+    Open your `Podfile` and add the Kount SDK:
+    
+    ```ruby Podfile
+    platform :ios, '9.3'
+    use_frameworks!
+
+    target 'YourAppTarget' do
+      pod 'KountSDK', '~> 4.1'
+    end
+    ```
+    
+    <Note>
+      The `~> 4.1` version constraint will install the latest 4.x version, ensuring you get bug fixes while maintaining compatibility.
+    </Note>
+  </Step>
+  
+  <Step title="Install Dependencies">
+    Run the install command:
+    
+    ```bash
+    pod install
+    ```
+  </Step>
+  
+  <Step title="Open Workspace">
+    From now on, open your project using the `.xcworkspace` file:
+    
+    ```bash
+    open YourApp.xcworkspace
+    ```
+  </Step>
+  
+  <Step title="Import the SDK">
+    In your Swift files, import the SDK:
+    
+    ```swift
+    import KountSDK
+    ```
+  </Step>
+</Steps>
+
+### Updating via CocoaPods
+
+To update to the latest version:
+
+```bash
+pod update KountSDK
+```
+
+## Manual XCFramework Integration
+
+For projects that don't use dependency managers, you can manually integrate the XCFramework.
+
+<Steps>
+  <Step title="Download the Framework">
+    Download the `KountSDK.xcframework` from:
+    - [GitHub Releases](https://github.com/Kount/kount-ios-sdk/releases)
+    - Your Kount developer portal
+    - Clone the repository and use the framework from the root directory
+  </Step>
+  
+  <Step title="Add to Project">
+    1. Open your Xcode project
+    2. Drag `KountSDK.xcframework` into your project navigator
+    3. In the dialog, check **"Copy items if needed"**
+    4. Select your app target and click **Add**
+  </Step>
+  
+  <Step title="Embed Framework">
+    1. Select your project in the navigator
+    2. Select your app target
+    3. Go to the **General** tab
+    4. Under **Frameworks, Libraries, and Embedded Content**, ensure KountSDK.xcframework is set to **"Embed & Sign"**
+  </Step>
+  
+  <Step title="Import the SDK">
+    In your Swift files, import the SDK:
+    
+    ```swift
+    import KountSDK
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  When using manual integration, you're responsible for updating the framework when new versions are released. Consider using SPM or CocoaPods for automatic updates.
+</Warning>
+
+### XCFramework Structure
+
+The KountSDK.xcframework supports multiple architectures:
+
+```
+KountSDK.xcframework/
+├── ios-arm64/              # iPhone and iPad (physical devices)
+│   └── KountSDK.framework
+├── ios-arm64_x86_64-simulator/  # iPhone and iPad Simulator
+│   └── KountSDK.framework
+└── Info.plist
+```
+
+## Verification
+
+After installation, verify the SDK is properly integrated:
+
+<Tabs>
+  <Tab title="Build Test">
+    Create a simple test file to verify the SDK imports correctly:
+    
+    ```swift VerifyKount.swift
+    import KountSDK
+
+    class KountTest {
+        func testSDK() {
+            // Verify KDataCollector is accessible
+            let collector = KDataCollector.shared
+            print("Kount SDK successfully integrated")
+            print("SDK Version: \(KDataCollectorConstants.version)")
+        }
+    }
+    ```
+    
+    Build your project (**Cmd + B**). If it builds successfully, the SDK is properly installed.
+  </Tab>
+  
+  <Tab title="Runtime Test">
+    Test the SDK at runtime:
+    
+    ```swift AppDelegate.swift
+    import UIKit
+    import KountSDK
+
+    @main
+    class AppDelegate: UIResponder, UIApplicationDelegate {
+        func application(
+            _ application: UIApplication,
+            didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+        ) -> Bool {
+            // Verify SDK is accessible
+            print("Kount SDK Version: \(KDataCollectorConstants.version)")
+            return true
+        }
+    }
+    ```
+    
+    Run your app and check the console for the version output.
+  </Tab>
+</Tabs>
+
+## Project Configuration
+
+After installing the SDK, configure your Xcode project:
+
+### Required Permissions
+
+Add the following to your `Info.plist` if you plan to use location services:
+
+```xml Info.plist
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We use your location to prevent fraud and protect your account</string>
+
+<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+<string>We use your location to prevent fraud and protect your account</string>
+```
+
+<Info>
+  Location permissions are optional. You can configure the SDK to skip location collection if your app doesn't require it.
+</Info>
+
+### Deployment Target
+
+Ensure your deployment target meets the minimum requirements:
+
+1. Select your project in Xcode
+2. Select your target
+3. Go to **Build Settings**
+4. Set **iOS Deployment Target** to **9.3** or higher (iOS 13+ recommended)
+
+### Build Settings
+
+For optimal performance, verify these build settings:
+
+- **Enable Bitcode**: The SDK supports bitcode (if needed for your project)
+- **Architectures**: arm64 for devices, x86_64 for simulator
+
+## Common Installation Issues
+
+<Accordion title="Module 'KountSDK' not found">
+  **Problem**: Xcode can't find the KountSDK module.
+  
+  **Solutions**:
+  - Clean build folder: **Product > Clean Build Folder** (Cmd + Shift + K)
+  - Delete derived data: **Window > Organizer > Projects > Delete Derived Data**
+  - Ensure framework is properly embedded in target settings
+  - Verify the framework is in your project navigator
+  - Restart Xcode
+</Accordion>
+
+<Accordion title="CocoaPods: Unable to find a specification">
+  **Problem**: CocoaPods can't find the KountSDK specification.
+  
+  **Solutions**:
+  - Update your CocoaPods repository: `pod repo update`
+  - Verify your Podfile syntax
+  - Check that you're using a valid version number
+  - Try specifying the source repository explicitly in your Podfile
+</Accordion>
+
+<Accordion title="Framework not found for architecture x86_64">
+  **Problem**: Build fails when running on simulator.
+  
+  **Solutions**:
+  - Ensure you're using the XCFramework (not the older .framework format)
+  - The XCFramework includes simulator slices - verify it's properly embedded
+  - Check that "Build Active Architecture Only" is set to YES for Debug builds
+</Accordion>
+
+<Accordion title="Signing errors with manually integrated framework">
+  **Problem**: Code signing fails when archiving.
+  
+  **Solutions**:
+  - Ensure framework is set to **"Embed & Sign"** (not "Do Not Embed")
+  - Verify your provisioning profile includes the framework
+  - For distribution, ensure framework is properly signed with your distribution certificate
+</Accordion>
+
+<Accordion title="Swift version mismatch">
+  **Problem**: Swift version compatibility errors.
+  
+  **Solutions**:
+  - The SDK is built with Swift 5.x and is compatible with Swift 5.0+
+  - Verify your project's Swift version in Build Settings
+  - Update Xcode to version 11 or later
+  - If using an older Xcode, you may need an earlier SDK version
+</Accordion>
+
+## Migration from Older Versions
+
+<Note>
+  If you're upgrading from SDK version 3.x to 4.x, note that version 4.0 introduced breaking changes. Review the [migration guide](/guides/migration) for details.
+</Note>
+
+### Key Changes in 4.x
+
+- Enhanced analytics capabilities
+- New `KountAnalyticsTracker` interface
+- iOS 13 optimizations
+- City-level location information
+- Enhanced timing metrics
+
+## Next Steps
+
+Now that you've installed the SDK, you're ready to integrate it into your app:
+
+<Card title="Quick Start Guide" icon="rocket" href="/quickstart">
+  Follow our quick start guide to configure the SDK and collect your first device session
+</Card>
+
+## Additional Resources
+
+- [Official Integration Guide](https://developer.kount.com/hc/en-us/sections/5319287642260-Integration-Guide?article=4411149718676)
+- [GitHub Repository](https://github.com/Kount/kount-ios-sdk)
+- [Release Notes](/changelog)

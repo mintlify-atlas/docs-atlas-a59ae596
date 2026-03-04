@@ -1,0 +1,178 @@
+---
+title: "KountEnvironment"
+description: "Environment enumeration for directing SDK traffic to test or production servers"
+---
+
+## Overview
+
+The `KountEnvironment` enum specifies which Kount server environment the SDK should communicate with. Use `.test` during development and testing, and `.production` for your live application.
+
+## Declaration
+
+```swift
+@objc public enum KountEnvironment: Int {
+    case test
+    case production
+    
+    public var formAnalyticsURL: String { get }
+}
+```
+
+## Cases
+
+<ResponseField name="test" type="KountEnvironment">
+  The test environment. Use this during development, QA, and integration testing. Data sent to the test environment is kept separate from production data and can be safely used for experimentation.
+  
+  **When to use:**
+  - During app development
+  - QA and testing phases
+  - Integration testing
+  - Debugging SDK behavior
+</ResponseField>
+
+<ResponseField name="production" type="KountEnvironment">
+  The production environment. Use this for your live application in the App Store. Data sent to production is used for actual fraud detection and risk assessment.
+  
+  **When to use:**
+  - Production/live applications
+  - App Store releases
+  - Real user transactions
+</ResponseField>
+
+## Properties
+
+<ResponseField name="formAnalyticsURL" type="String">
+  The URL endpoint for form analytics data submission. This property is computed based on the selected environment and returns the appropriate server URL.
+  
+  **Access:** Read-only
+</ResponseField>
+
+## Setting the Environment
+
+You can set the environment in several ways:
+
+### Using configure(using:) (Recommended)
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(.production)
+}
+```
+
+### Direct Property Assignment
+
+```swift
+Kount.shared.environment = .production
+```
+
+### During Initial Setup
+
+```swift
+// In your AppDelegate or app initialization
+func application(_ application: UIApplication, 
+                didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    
+    Kount.shared.configure { builder in
+        builder
+            .withMerchantID("123456")
+            .withEnvironment(.production)
+    }
+    
+    return true
+}
+```
+
+## Usage Examples
+
+### Development Build
+
+```swift
+#if DEBUG
+Kount.shared.environment = .test
+#else
+Kount.shared.environment = .production
+#endif
+```
+
+### Conditional Configuration
+
+```swift
+let environment: KountEnvironment
+
+if isTestEnvironment {
+    environment = .test
+} else {
+    environment = .production
+}
+
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("123456")
+        .withEnvironment(environment)
+}
+```
+
+### With KDataCollector (Legacy)
+
+```swift
+KDataCollector.shared.environment = .production
+```
+
+## Best Practices
+
+1. **Use Test During Development**
+   - Always use `.test` environment during development and QA
+   - This keeps test data separate from production analytics
+
+2. **Switch to Production for Release**
+   - Use `.production` for App Store builds
+   - Consider using build configurations to automatically select the right environment
+
+3. **Build Configuration**
+   ```swift
+   // Use compiler flags to automatically select environment
+   #if DEBUG
+   let kountEnv: KountEnvironment = .test
+   #else
+   let kountEnv: KountEnvironment = .production
+   #endif
+   
+   Kount.shared.configure { builder in
+       builder
+           .withMerchantID("123456")
+           .withEnvironment(kountEnv)
+   }
+   ```
+
+4. **Verify Before Release**
+   - Always verify that production builds use `.production`
+   - Test the production configuration in TestFlight before releasing to the App Store
+
+## Environment-Specific Behavior
+
+### Test Environment
+- Data is isolated from production
+- May have different rate limits or timeouts
+- Useful for debugging without affecting live metrics
+- Safe for experimentation and load testing
+
+### Production Environment
+- Data is used for real fraud detection
+- Subject to production SLAs
+- All data counts toward your billing/usage
+- Should only be used with real user sessions
+
+## Notes
+
+- The environment must be set before collecting device data
+- Changing the environment after collection starts may result in unexpected behavior
+- The `formAnalyticsURL` property automatically returns the correct URL for the selected environment
+- This enum conforms to `Equatable`, `Hashable`, and `RawRepresentable`
+
+## See Also
+
+- [KountConfiguration](/api/kount-configuration) - Complete SDK configuration
+- [Kount](/api/kount) - Main SDK class
+- [Quickstart Guide](/quickstart) - Getting started with the SDK

@@ -1,0 +1,808 @@
+---
+title: "Analytics Events Guide"
+description: "Track user interactions and behavioral analytics with the Kount iOS SDK"
+---
+
+## Overview
+
+The Kount iOS SDK provides comprehensive analytics tracking capabilities to capture user interactions, behavioral patterns, and custom events. This guide covers all analytics features and implementation patterns.
+
+## Analytics Architecture
+
+The SDK provides three main components for analytics:
+
+- **`KountAnalyticsViewController`** - Automatic tracking for view controllers
+- **`KountAnalyticsTracker`** - Manual event tracking and control
+- **`KountAnalyticsDelegate`** - Callbacks for analytics events
+
+## KountAnalyticsViewController
+
+### Automatic Tracking
+
+Inherit from `KountAnalyticsViewController` to automatically track user interactions:
+
+<CodeGroup>
+```swift Swift
+import UIKit
+import KountSDK
+
+class CheckoutViewController: KountAnalyticsViewController {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        // Your setup code
+    }
+    
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // View appearance is automatically tracked
+    }
+}
+```
+
+```objc Objective-C
+#import "CheckoutViewController.h"
+#import <KountSDK/KountSDK-Swift.h>
+
+@implementation CheckoutViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    // Your setup code
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    // View appearance is automatically tracked
+}
+
+@end
+```
+</CodeGroup>
+
+<Note>
+  `KountAnalyticsViewController` automatically tracks:
+  - View lifecycle events (appear, disappear)
+  - Touch events (began, moved, ended)
+  - Text field and text view interactions
+  - Search bar interactions
+</Note>
+
+### What Gets Tracked Automatically
+
+When you subclass `KountAnalyticsViewController`, the following events are captured:
+
+| Event Type | Description |
+|------------|-------------|
+| Screen appearance | When view appears/disappears |
+| Touch events | Touch coordinates and timestamps |
+| Text input | UITextField interactions |
+| Text view | UITextView interactions |
+| Search bar | UISearchBar interactions |
+| Button taps | Button touch events |
+| Slider changes | UISlider value changes |
+
+### Collecting Analytics Data
+
+Collect and submit analytics data:
+
+```swift
+override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    
+    let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+    
+    self.collect(sessionID, analyticsSwitch: true) { sessionID, success, error in
+        if success {
+            print("Analytics collected for session: \(sessionID)")
+        } else {
+            print("Analytics collection failed: \(error?.localizedDescription ?? "Unknown")")
+        }
+    }
+}
+```
+
+<Warning>
+  For iOS 13.0+, set `modalPresentationStyle = .fullScreen` on modal view controllers to ensure analytics are captured correctly.
+</Warning>
+
+## KountAnalyticsTracker
+
+### Manual Tracking
+
+Use `KountAnalyticsTracker` for more control over analytics:
+
+```swift
+import KountSDK
+
+class MyViewController: UIViewController {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Start analytics tracking
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        KountAnalyticsTracker.shared.startAnalytics(merchantId: "900900", sessionId: sessionID)
+        
+        // Register this view controller for automatic tracking
+        KountAnalyticsTracker.shared.register(viewController: self)
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        
+        // Stop analytics tracking
+        KountAnalyticsTracker.shared.stopAnalytics()
+    }
+}
+```
+
+### Starting Analytics
+
+<CodeGroup>
+```swift Swift
+KountAnalyticsTracker.shared.startAnalytics(
+    merchantId: "900900",
+    sessionId: sessionID
+)
+
+// Set environment
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.production)
+
+// Enable debug mode
+KountAnalyticsTracker.shared.isDebugMode = true
+```
+
+```objc Objective-C
+[[KountAnalyticsTracker shared] startAnalyticsWithMerchantId:@"900900" 
+                                                    sessionId:sessionID];
+
+// Set environment
+[[KountAnalyticsTracker shared] setEnvironmentForAnalytics:KountEnvironmentProduction];
+
+// Enable debug mode
+[KountAnalyticsTracker shared].isDebugMode = YES;
+```
+</CodeGroup>
+
+### Registering View Controllers
+
+Register view controllers to track interactions:
+
+```swift
+// Register a view controller
+KountAnalyticsTracker.shared.register(viewController: self)
+
+// The tracker will now automatically capture:
+// - Touch events
+// - Screen appearance/disappearance
+// - Button interactions
+// - Slider interactions
+```
+
+### Collecting and Submitting
+
+Manually trigger data collection and submission:
+
+<CodeGroup>
+```swift Swift
+KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+    if success {
+        print("Analytics submitted successfully")
+    } else {
+        print("Submission failed: \(error?.localizedDescription ?? "Unknown")")
+    }
+}
+```
+
+```objc Objective-C
+[[KountAnalyticsTracker shared] collectAndSubmitWithCompletion:^(BOOL success, NSError *error) {
+    if (success) {
+        NSLog(@"Analytics submitted successfully");
+    } else {
+        NSLog(@"Submission failed: %@", error.localizedDescription);
+    }
+}];
+```
+</CodeGroup>
+
+## Touch Event Tracking
+
+### TouchCoordinate Struct
+
+Represents a single touch coordinate:
+
+```swift
+public struct TouchCoordinate {
+    public let timestamp: Int64
+    public let xCoordinate: Float
+    public let yCoordinate: Float
+    
+    public init(timestamp: Int64, xCoordinate: Float, yCoordinate: Float)
+}
+```
+
+### Recording Touch Events
+
+Manually record touch coordinates:
+
+```swift
+let touch = TouchCoordinate(
+    timestamp: Date().timeIntervalSince1970Milliseconds,
+    xCoordinate: 100.0,
+    yCoordinate: 200.0
+)
+
+// Record the touch (internal API)
+// This is typically handled automatically by KountAnalyticsViewController
+```
+
+### Manual Touch Tracking
+
+Track touches in custom view controllers:
+
+```swift
+class CustomViewController: UIViewController {
+    
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesBegan(touches, with: event)
+        KountAnalyticsTracker.shared.handleTouchBegan(touches, event: event)
+    }
+    
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesMoved(touches, with: event)
+        KountAnalyticsTracker.shared.handleTouchMoved(touches, event: event)
+    }
+    
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        super.touchesEnded(touches, with: event)
+        KountAnalyticsTracker.shared.handleTouchEnded(touches, event: event)
+    }
+}
+```
+
+## Button Event Tracking
+
+### ButtonSession Struct
+
+Captures button interaction details:
+
+```swift
+public struct ButtonSession {
+    public let sessionId: String
+    public let title: String?
+    public let buttonType: UIButton.ButtonType
+    public let tapBeginTimestamp: Int64
+    public let tapEndTimestamp: Int64
+    public let isLongPressed: Bool
+    public let coordinates: CGPoint
+    public let dimensions: CGSize
+}
+```
+
+### Recording Button Sessions
+
+```swift
+let buttonSession = ButtonSession(
+    sessionId: UUID().uuidString,
+    title: "Checkout",
+    buttonType: .system,
+    tapBeginTimestamp: beginTime,
+    tapEndTimestamp: endTime,
+    isLongPressed: false,
+    coordinates: CGPoint(x: 100, y: 200),
+    dimensions: CGSize(width: 100, height: 44)
+)
+
+// Record button session (typically automatic)
+```
+
+### Processing Button Events
+
+Process button events manually:
+
+```swift
+let buttonEvents: [[String: Any]] = [
+    [
+        "sessionId": "abc123",
+        "title": "Checkout",
+        "tapBeginTimestamp": 1234567890,
+        "tapEndTimestamp": 1234567900
+    ]
+]
+
+KountAnalyticsTracker.shared.processButtonEvents(buttonEvents)
+```
+
+## Slider Event Tracking
+
+### SliderSession Struct
+
+Captures slider interaction details:
+
+```swift
+public struct SliderSession {
+    public let sessionId: String
+    public let startValue: Float
+    public let endValue: Float
+    public let startCoordinates: CGPoint
+    public let endCoordinates: CGPoint
+    public let dimensions: CGSize
+    public let timestamp: Int64
+}
+```
+
+### Recording Slider Sessions
+
+```swift
+let sliderSession = SliderSession(
+    sessionId: UUID().uuidString,
+    startValue: 0.0,
+    endValue: 75.0,
+    startCoordinates: CGPoint(x: 50, y: 200),
+    endCoordinates: CGPoint(x: 250, y: 200),
+    dimensions: CGSize(width: 300, height: 44),
+    timestamp: Date().timeIntervalSince1970Milliseconds
+)
+
+// Record slider session (typically automatic)
+```
+
+### Processing Slider Events
+
+```swift
+let sliderEvents: [[String: Any]] = [
+    [
+        "sessionId": "xyz789",
+        "startValue": 0.0,
+        "endValue": 75.0,
+        "timestamp": 1234567890
+    ]
+]
+
+KountAnalyticsTracker.shared.processSliderEvents(sliderEvents)
+```
+
+## Other UI Component Tracking
+
+The SDK also tracks other UI components:
+
+### Stepper Events
+
+```swift
+let stepperEvents: [[String: Any]] = [
+    // Stepper event data
+]
+KountAnalyticsTracker.shared.processStepperEvents(stepperEvents)
+```
+
+### Page Control Events
+
+```swift
+let pageControlEvents: [[String: Any]] = [
+    // Page control event data
+]
+KountAnalyticsTracker.shared.processPageControlEvents(pageControlEvents)
+```
+
+### Image View Events
+
+```swift
+let imageViewEvents: [[String: Any]] = [
+    // Image view event data
+]
+KountAnalyticsTracker.shared.processImageViewEvents(imageViewEvents)
+```
+
+## Custom Analytics Events
+
+### AnalyticsEvent Struct
+
+Create custom analytics events:
+
+```swift
+let event = AnalyticsEvent(
+    eventType: "purchase_completed",
+    parameters: [
+        "amount": 99.99,
+        "currency": "USD",
+        "itemCount": 3
+    ]
+)
+
+// Track the event (requires main actor context)
+await MainActor.run {
+    KountAnalyticsTracker.shared.trackEvent(event)
+}
+```
+
+### Screen Tracking
+
+Track screen appearance manually:
+
+```swift
+// Track screen appearance
+KountAnalyticsTracker.shared.trackScreenAppearance(
+    viewControllerName: "CheckoutViewController"
+)
+
+// Track screen disappearance
+KountAnalyticsTracker.shared.trackScreenDisappearance(
+    viewControllerName: "CheckoutViewController"
+)
+```
+
+## KountAnalyticsDelegate
+
+### Implementing the Delegate
+
+Receive callbacks for analytics events:
+
+<CodeGroup>
+```swift Swift
+class AnalyticsViewController: KountAnalyticsViewController, KountAnalyticsDelegate {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.delegate = self
+    }
+    
+    // MARK: - KountAnalyticsDelegate
+    
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("✅ Analytics data collected successfully")
+        } else {
+            print("❌ Analytics collection failed")
+            if let error = error {
+                print("Error: \(error.localizedDescription)")
+            }
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Event: \(eventType), Success: \(success)")
+    }
+}
+```
+
+```objc Objective-C
+@interface AnalyticsViewController : KountAnalyticsViewController <KountAnalyticsDelegate>
+@end
+
+@implementation AnalyticsViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.delegate = self;
+}
+
+#pragma mark - KountAnalyticsDelegate
+
+- (void)analyticsDidCollectData:(BOOL)success error:(NSError *)error {
+    if (success) {
+        NSLog(@"✅ Analytics data collected successfully");
+    } else {
+        NSLog(@"❌ Analytics collection failed: %@", error.localizedDescription);
+    }
+}
+
+- (void)analyticsDidTrackEvent:(NSString *)eventType success:(BOOL)success {
+    NSLog(@"Event: %@, Success: %d", eventType, success);
+}
+
+@end
+```
+</CodeGroup>
+
+### Delegate Methods
+
+| Method | Description |
+|--------|-------------|
+| `analyticsDidCollectData(_:error:)` | Called when data collection completes |
+| `analyticsDidTrackEvent(_:success:)` | Called when an event is tracked |
+
+## Login Event Tracking
+
+### Recording Login Events
+
+Track user login attempts:
+
+<CodeGroup>
+```swift Swift
+// Successful login
+KountAnalyticsViewController().storeLogInEvents(logInStatus: true)
+
+// Failed login
+KountAnalyticsViewController().storeLogInEvents(logInStatus: false)
+```
+
+```objc Objective-C
+// Successful login
+[[KountAnalyticsViewController shared] storeLogInEvents:YES];
+
+// Failed login
+[[KountAnalyticsViewController shared] storeLogInEvents:NO];
+```
+</CodeGroup>
+
+### Login Flow Example
+
+```swift
+class LoginViewController: KountAnalyticsViewController {
+    
+    @IBAction func loginButtonTapped(_ sender: UIButton) {
+        let username = usernameField.text ?? ""
+        let password = passwordField.text ?? ""
+        
+        authenticateUser(username: username, password: password) { success in
+            // Record login event
+            self.storeLogInEvents(logInStatus: success)
+            
+            if success {
+                self.navigateToHome()
+            } else {
+                self.showError()
+            }
+        }
+    }
+}
+```
+
+## Session Management
+
+### Getting Session IDs
+
+```swift
+// Get current session ID
+let sessionID = KountAnalyticsViewController().getSessionID()
+print("Session ID: \(sessionID)")
+
+// Get app session ID
+let appSessionID = KountAnalyticsViewController.getAppSessionID()
+print("App Session ID: \(appSessionID)")
+```
+
+### Setting App Session ID
+
+```swift
+// Set a custom app session ID
+KountAnalyticsTracker.appSessionID = "my-custom-session-id"
+```
+
+### Getting Epoch Time
+
+```swift
+let epochTime = KountAnalyticsViewController().getEpochTime()
+print("Current epoch time: \(epochTime)")
+```
+
+## Data Access and Management
+
+### Accessing Collected Data
+
+```swift
+// Get device data
+let deviceData = KountAnalyticsViewController().getDeviceData()
+print("Device data: \(deviceData)")
+
+// Get input sessions
+let inputSessions = KountAnalyticsTracker.shared.getInputSessions()
+print("Input sessions: \(inputSessions)")
+
+// Get image view sessions
+let imageViewSessions = KountAnalyticsTracker.shared.getImageViewSessions()
+```
+
+### Updating Sessions
+
+```swift
+// Update input sessions
+let updatedSessions: [[String: Any]] = [
+    // Your session data
+]
+KountAnalyticsTracker.shared.updateInputSessions(updatedSessions)
+
+// Update button sessions
+KountAnalyticsTracker.shared.updateButtonSessions(buttonSessions)
+
+// Update slider sessions
+KountAnalyticsTracker.shared.updateSliderSessions(sliderSessions)
+```
+
+## Force Data Submission
+
+Force immediate data submission:
+
+```swift
+KountAnalyticsTracker.shared.forceDataSubmission()
+```
+
+<Note>
+  Force submission is useful when you need to ensure data is sent before the app terminates or before a critical event.
+</Note>
+
+## Background Task Support
+
+Ensure analytics data is submitted when app enters background:
+
+```swift
+func applicationDidEnterBackground(_ application: UIApplication) {
+    if #available(iOS 12.4.7, *) {
+        KountAnalyticsViewController().registerBackgroundTask()
+        // Or
+        KountAnalyticsTracker.shared.registerBackgroundTask()
+    }
+}
+```
+
+## Best Practices
+
+<Steps>
+  <Step title="Use KountAnalyticsViewController for Automatic Tracking">
+    Inherit from `KountAnalyticsViewController` in view controllers where you want automatic analytics:
+    
+    ```swift
+    class CheckoutViewController: KountAnalyticsViewController {
+        // Automatic tracking enabled
+    }
+    ```
+  </Step>
+  
+  <Step title="Register View Controllers with KountAnalyticsTracker">
+    For view controllers that don't inherit from `KountAnalyticsViewController`, register them:
+    
+    ```swift
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        KountAnalyticsTracker.shared.register(viewController: self)
+    }
+    ```
+  </Step>
+  
+  <Step title="Implement KountAnalyticsDelegate">
+    Monitor analytics events and handle errors:
+    
+    ```swift
+    class MyViewController: KountAnalyticsViewController, KountAnalyticsDelegate {
+        override func viewDidLoad() {
+            super.viewDidLoad()
+            self.delegate = self
+        }
+        
+        func analyticsDidCollectData(_ success: Bool, error: Error?) {
+            // Handle completion
+        }
+    }
+    ```
+  </Step>
+  
+  <Step title="Track Login Events">
+    Always track login attempts:
+    
+    ```swift
+    self.storeLogInEvents(logInStatus: loginSuccess)
+    ```
+  </Step>
+  
+  <Step title="Use Full Screen Presentation">
+    For iOS 13+, use full screen modals:
+    
+    ```swift
+    viewController.modalPresentationStyle = .fullScreen
+    ```
+  </Step>
+  
+  <Step title="Register Background Tasks">
+    Ensure data submission on background:
+    
+    ```swift
+    func applicationDidEnterBackground(_ application: UIApplication) {
+        KountAnalyticsTracker.shared.registerBackgroundTask()
+    }
+    ```
+  </Step>
+</Steps>
+
+## Common Use Cases
+
+### E-commerce Checkout Flow
+
+```swift
+class CheckoutFlowCoordinator {
+    
+    func trackCheckoutStep(_ step: String) {
+        let event = AnalyticsEvent(
+            eventType: "checkout_step",
+            parameters: ["step": step]
+        )
+        Task { @MainActor in
+            KountAnalyticsTracker.shared.trackEvent(event)
+        }
+    }
+    
+    func completeCheckout() {
+        // Collect analytics before completing
+        KountAnalyticsTracker.shared.collectAndSubmit { success, error in
+            if success {
+                self.processOrder()
+            }
+        }
+    }
+}
+```
+
+### User Authentication Flow
+
+```swift
+class AuthenticationManager {
+    
+    func login(username: String, password: String, completion: @escaping (Bool) -> Void) {
+        // Authenticate user
+        authenticateUser(username, password) { success in
+            // Track login event
+            KountAnalyticsViewController().storeLogInEvents(logInStatus: success)
+            completion(success)
+        }
+    }
+}
+```
+
+### Multi-page Form Tracking
+
+```swift
+class FormViewController: KountAnalyticsViewController {
+    
+    func navigateToNextPage() {
+        // Track form completion
+        let event = AnalyticsEvent(
+            eventType: "form_page_completed",
+            parameters: ["page": currentPage]
+        )
+        Task { @MainActor in
+            KountAnalyticsTracker.shared.trackEvent(event)
+        }
+        
+        // Navigate
+        showNextPage()
+    }
+}
+```
+
+## Debug and Monitoring
+
+### Enable Debug Mode
+
+```swift
+KountAnalyticsTracker.shared.isDebugMode = true
+KountAnalyticsViewController.shared.isDebugMode = true
+```
+
+### Collection Status
+
+```swift
+if let status = KountAnalyticsViewController.getKDataCollectionStatus() {
+    print("Collection status: \(status)")
+}
+
+if let error = KountAnalyticsViewController.getKDataCollectionError() {
+    print("Collection error: \(error)")
+}
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Swift Integration" icon="code" href="/guides/swift-integration">
+    Learn the complete Swift integration
+  </Card>
+  <Card title="Configuration" icon="gear" href="/guides/configuration">
+    Configure the SDK for optimal performance
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/kountanalyticstracker">
+    Explore the analytics API
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/troubleshooting">
+    Common issues and solutions
+  </Card>
+</CardGroup>

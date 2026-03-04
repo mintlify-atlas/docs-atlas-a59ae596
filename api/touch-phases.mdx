@@ -1,0 +1,110 @@
+---
+title: TouchPhases
+description: Enum representing the different phases of touch interactions tracked by the Kount SDK
+---
+
+The `TouchPhases` enum represents the various phases of a touch event lifecycle. The Kount SDK uses these phases to track user touch interactions for behavioral analytics.
+
+## Definition
+
+```swift
+@objc public enum TouchPhases: Int {
+    case began
+    case moved
+    case ended
+    case cancelled
+}
+```
+
+## Cases
+
+### began
+
+Indicates that one or more fingers have touched the screen. This is the initial phase when a touch event starts.
+
+### moved
+
+Indicates that one or more fingers have moved on the screen. This phase captures the continuous movement of touches during a gesture.
+
+### ended
+
+Indicates that one or more fingers have lifted from the screen. This marks the successful completion of a touch gesture.
+
+### cancelled
+
+Indicates that the touch event was cancelled by the system. This can happen when a system event (like an incoming phone call) interrupts the touch sequence.
+
+## Usage in Touch Tracking
+
+The `TouchPhases` enum is used with the `TouchTrackingService` to track touch events throughout your application:
+
+```swift
+let trackingService = TouchTrackingService.shared
+
+// Track touch began
+trackingService.track(touches: touches, event: event, phase: .began)
+
+// Track touch moved
+trackingService.track(touches: touches, event: event, phase: .moved)
+
+// Track touch ended
+trackingService.track(touches: touches, event: event, phase: .ended)
+```
+
+## Example: Custom Touch Tracking
+
+If you need to manually track touches in a custom view or view controller:
+
+```swift
+override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesBegan(touches, with: event)
+    TouchTrackingService.shared.track(touches: touches, event: event, phase: .began)
+}
+
+override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesMoved(touches, with: event)
+    TouchTrackingService.shared.track(touches: touches, event: event, phase: .moved)
+}
+
+override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesEnded(touches, with: event)
+    TouchTrackingService.shared.track(touches: touches, event: event, phase: .ended)
+}
+
+override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+    super.touchesCancelled(touches, with: event)
+    TouchTrackingService.shared.track(touches: touches, event: event, phase: .cancelled)
+}
+```
+
+## Automatic Touch Tracking
+
+When using `KountAnalyticsViewController` as your base class, touch tracking is handled automatically:
+
+```swift
+class MyViewController: KountAnalyticsViewController {
+    // Touch events are automatically tracked
+    // No need to override touch methods unless you have custom logic
+}
+```
+
+## Touch Coordinate Storage
+
+Each touch phase is recorded along with coordinate data using the `TouchCoordinate` struct:
+
+```swift
+public struct TouchCoordinate {
+    public let timestamp: Int64
+    public let xCoordinate: Float
+    public let yCoordinate: Float
+}
+```
+
+The SDK automatically creates these coordinates during touch tracking to capture the complete touch gesture pattern.
+
+## See Also
+
+- [TouchTrackingService](/api/touch-tracking-service)
+- [KountAnalyticsViewController](/api/kount-analytics-view-controller)
+- [TouchCoordinate](/api/touch-coordinate)
+- [Touch Event Tracking Guide](/guides/touch-event-tracking)

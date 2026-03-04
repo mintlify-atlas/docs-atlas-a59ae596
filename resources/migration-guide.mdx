@@ -1,0 +1,306 @@
+---
+title: "Migration Guide"
+description: "Guide for upgrading the Kount iOS SDK between major versions"
+---
+
+## Overview
+
+This guide helps you migrate your Kount iOS SDK integration when upgrading between major versions. Review the sections relevant to your current version to ensure a smooth upgrade.
+
+## Version 3.x to 4.x Migration
+
+Version 4.0 introduced significant enhancements and some breaking changes. Follow this guide to migrate from version 3.x to 4.x.
+
+### Key Changes in 4.0
+
+Version 4.0 includes the following major enhancements:
+
+<CardGroup cols={2}>
+  <Card title="City-Level Location" icon="location-dot">
+    Enhanced location data collection with city-level precision
+  </Card>
+  <Card title="Enhanced Metrics" icon="chart-line">
+    Improved timing metrics for better fraud detection
+  </Card>
+  <Card title="iOS 13 Support" icon="mobile">
+    Full compatibility with iOS 13 and later
+  </Card>
+  <Card title="Security Updates" icon="shield">
+    Important security improvements and bug fixes
+  </Card>
+</CardGroup>
+
+### System Requirements
+
+<Warning>
+Version 4.0 requires a higher minimum iOS version than 3.x.
+</Warning>
+
+**Version 4.0 Requirements:**
+- Minimum iOS version: **9.3**
+- Recommended target version: **iOS 13+**
+- Xcode 11 or later
+
+**Tested iOS Versions:**
+- iOS 12.4.4
+- iOS 13.0, 13.1, 13.2, 13.2.3
+
+### Migration Steps
+
+#### 1. Update Your Podfile or Framework
+
+If using CocoaPods:
+
+```ruby Podfile
+# Update the version constraint
+pod 'Kount', '~> 4.0'
+```
+
+Then run:
+
+```bash
+pod update Kount
+```
+
+If manually integrating:
+- Download the latest 4.x framework from the [Kount Developer Portal](https://developer.kount.com)
+- Replace the old framework in your project
+- Clean and rebuild your project
+
+#### 2. Update Minimum Deployment Target
+
+Update your project's minimum deployment target:
+
+1. Select your project in Xcode
+2. Go to the **General** tab
+3. Set **Deployment Target** to **iOS 9.3** or higher
+
+#### 3. Update Import Statements (Swift Projects)
+
+<Note>
+Version 4.0.1 introduced changes to support XCode header changes in Swift.
+</Note>
+
+Your import statements should remain the same:
+
+```swift
+import KountSDK
+```
+
+However, if you experience any compilation issues, clean your build folder (Shift + Cmd + K) and rebuild.
+
+#### 4. Review Location Permissions
+
+With enhanced city-level location collection, review your location permission configuration:
+
+```swift
+// Configure location collection
+KDataCollector.shared.locationCollectorConfig = LocationCollectorConfig.requestPermission
+```
+
+Ensure your `Info.plist` includes appropriate location usage descriptions:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We use your location to help prevent fraud and protect your account.</string>
+```
+
+#### 5. Test Enhanced Analytics
+
+Version 4.1.0+ includes new UI element collection capabilities. Ensure your analytics implementation extends `KountAnalyticsViewController`:
+
+```swift
+class MyViewController: KountAnalyticsViewController {
+    // Your implementation
+}
+```
+
+### API Compatibility
+
+Version 4.0 maintains compatibility with existing 3.x integrations. The core API remains unchanged:
+
+```swift
+// This code works in both 3.x and 4.x
+KDataCollector.shared.merchantID = "YOUR_MERCHANT_ID"
+KDataCollector.shared.environment = KountEnvironment.production
+KDataCollector.shared.locationCollectorConfig = LocationCollectorConfig.requestPermission
+```
+
+### Breaking Changes
+
+<Warning>
+Review these breaking changes carefully.
+</Warning>
+
+#### Minimum iOS Version
+
+- **3.x**: iOS 8.0
+- **4.x**: iOS 9.3
+
+If your app supports iOS 8.x, you cannot upgrade to SDK 4.x without dropping support for iOS 8.
+
+#### Architecture Support
+
+Version 4.0.4 resolved architecture issues. If you experienced build problems with 4.0.3 or earlier, upgrade to 4.0.4+.
+
+#### Bitcode Support
+
+Starting with version 4.0.2, bitcode is enabled:
+
+```ruby
+# No additional configuration needed
+# Bitcode is automatically enabled in 4.0.2+
+```
+
+### Common Migration Issues
+
+#### Archiving Issues
+
+**Problem**: Build succeeds but archiving fails.
+
+**Solution**: Update to version 4.0.3 or later, which fixes C-Flag issues:
+
+```ruby Podfile
+pod 'Kount', '~> 4.0.3'
+```
+
+#### Universal Library Issues
+
+**Problem**: Testing fails on simulator.
+
+**Solution**: Version 4.0.1+ includes a Universal Debug Library supporting x86 for simulator testing.
+
+#### Location Data Issues
+
+**Problem**: Location data not being collected.
+
+**Solution**: Verify:
+1. Location permissions are configured in `Info.plist`
+2. `locationCollectorConfig` is set to `.requestPermission` or `.collect`
+3. User has granted location permission
+
+```swift
+import CoreLocation
+
+// Check location authorization status
+let status = CLLocationManager.authorizationStatus()
+print("Location authorization: \(status.rawValue)")
+```
+
+## Version 4.0.x to 4.1.x Migration
+
+Version 4.1.0 added new UI element collection capabilities for analytics.
+
+### What's New in 4.1.0
+
+- Enhanced UI element collection for better analytics
+- Improved fraud detection through UI interaction tracking
+
+### Migration Steps
+
+1. **Update to 4.1.0**:
+
+```ruby Podfile
+pod 'Kount', '~> 4.1'
+```
+
+2. **No code changes required** - The new capabilities are automatically enabled when extending `KountAnalyticsViewController`
+
+3. **Test analytics collection**:
+
+```swift
+KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { (sessionID, success, error) in
+    if success {
+        print("Enhanced analytics collected successfully")
+    }
+}
+```
+
+## Testing Your Migration
+
+After migrating, thoroughly test your integration:
+
+<Steps>
+  <Step title="Enable Debug Mode">
+    Set debug mode to verify SDK operation:
+    ```swift
+    KDataCollector.shared.debug = true
+    ```
+  </Step>
+  
+  <Step title="Test Data Collection">
+    Perform a test collection and verify success:
+    ```swift
+    var sessionID = UUID().uuidString
+    sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+    
+    KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { (sessionID, success, error) in
+        if success {
+            print("✓ Migration successful - data collected")
+        } else {
+            print("✗ Migration issue - collection failed")
+        }
+    }
+    ```
+  </Step>
+  
+  <Step title="Verify Location Data">
+    Check that location data is being collected (if applicable)
+  </Step>
+  
+  <Step title="Test on Multiple iOS Versions">
+    Test on iOS 9.3, 12.x, 13.x, and latest iOS version
+  </Step>
+  
+  <Step title="Test Archiving">
+    Create an archive build to ensure no build issues
+  </Step>
+</Steps>
+
+## Rollback Procedure
+
+If you encounter issues and need to roll back:
+
+<Tabs>
+  <Tab title="CocoaPods">
+    ```ruby Podfile
+    # Specify the previous version
+    pod 'Kount', '3.2'
+    ```
+    
+    Then run:
+    ```bash
+    pod update Kount
+    ```
+  </Tab>
+  
+  <Tab title="Manual Integration">
+    1. Remove the 4.x framework from your project
+    2. Add back the 3.x framework
+    3. Update deployment target to iOS 8.0 if needed
+    4. Clean and rebuild
+  </Tab>
+</Tabs>
+
+## Version History Reference
+
+For complete version history and detailed release notes, see the [Changelog](/resources/changelog).
+
+## Need Help?
+
+If you encounter issues during migration:
+
+<CardGroup cols={2}>
+  <Card title="Kount Community" icon="users" href="https://support.kount.com/hc/en-us/community/topics">
+    Ask questions in the community forum
+  </Card>
+  <Card title="Email Support" icon="envelope" href="mailto:support@kount.com">
+    Contact support@kount.com for assistance
+  </Card>
+  <Card title="Developer Portal" icon="book" href="https://developer.kount.com">
+    Access integration guides and documentation
+  </Card>
+  <Card title="Support Resources" icon="life-ring" href="/resources/support">
+    View all support options
+  </Card>
+</CardGroup>

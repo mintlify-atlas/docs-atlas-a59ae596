@@ -1,0 +1,114 @@
+---
+title: KountConfigurable
+description: Protocol for providing configuration parameters to the Kount SDK
+---
+
+The `KountConfigurable` protocol defines the required configuration parameters for initializing the Kount Analytics system. Conform to this protocol to create custom configuration objects that can be passed to `KountAnalyticsTracker.shared.configure(_:)`.
+
+## Protocol Definition
+
+```swift
+public protocol KountConfigurable {
+    var merchantId: String { get }
+    var sessionId: String { get }
+    var isDebugMode: Bool { get }
+}
+```
+
+## Required Properties
+
+### merchantId
+
+```swift
+var merchantId: String { get }
+```
+
+Your Kount-assigned merchant identifier. This unique ID links analytics data to your merchant account.
+
+**Requirements:**
+- Must be a valid merchant ID provided by Kount
+- Cannot be empty
+
+### sessionId
+
+```swift
+var sessionId: String { get }
+```
+
+A unique identifier for the current analytics session. This should be unique for each user session or transaction.
+
+**Requirements:**
+- Must be unique per session
+- Should follow your session ID format conventions
+
+### isDebugMode
+
+```swift
+var isDebugMode: Bool { get }
+```
+
+Enables or disables debug logging for the analytics system.
+
+**Values:**
+- `true` - Enables detailed debug logging
+- `false` - Normal operation (recommended for production)
+
+## Conformance Example
+
+Here's how to create a struct that conforms to `KountConfigurable`:
+
+```swift
+struct AnalyticsConfiguration: KountConfigurable {
+    let merchantId: String
+    let sessionId: String
+    let isDebugMode: Bool
+    
+    init(merchantId: String, sessionId: String, debugMode: Bool = false) {
+        self.merchantId = merchantId
+        self.sessionId = sessionId
+        self.isDebugMode = debugMode
+    }
+}
+```
+
+## Usage
+
+Once you have a conforming type, pass it to the analytics tracker:
+
+```swift
+import KountSDK
+
+// Create configuration
+let config = AnalyticsConfiguration(
+    merchantId: "123456",
+    sessionId: UUID().uuidString,
+    debugMode: true
+)
+
+// Configure the analytics tracker
+KountAnalyticsTracker.shared.configure(config)
+```
+
+## Alternative Configuration Methods
+
+If you prefer not to create a custom type, you can use the Objective-C compatible method:
+
+```swift
+KountAnalyticsTracker.shared.startAnalytics(
+    merchantId: "123456",
+    sessionId: UUID().uuidString
+)
+```
+
+## Best Practices
+
+1. **Session ID Uniqueness**: Generate a new session ID for each user session or transaction
+2. **Debug Mode**: Only enable debug mode during development; disable for production builds
+3. **Merchant ID Security**: Store your merchant ID securely (e.g., in a configuration file, not hardcoded)
+4. **Early Configuration**: Configure the tracker early in your app's lifecycle, typically in `application(_:didFinishLaunchingWithOptions:)`
+
+## Related
+
+- [KountAnalyticsTracker](/api/kount-analytics-tracker) - Main analytics tracking class
+- [AnalyticsServicing](/api/analytics-servicing) - Protocol for analytics service methods
+- [Quick Start Guide](/quickstart) - Getting started with Kount SDK

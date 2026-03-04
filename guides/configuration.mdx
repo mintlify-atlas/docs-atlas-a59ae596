@@ -1,0 +1,575 @@
+---
+title: "Configuration Guide"
+description: "Complete guide to configuring the Kount iOS SDK for optimal performance"
+---
+
+## Overview
+
+The Kount iOS SDK provides flexible configuration options to customize data collection behavior. This guide covers all available configuration options and best practices.
+
+## Configuration Objects
+
+The SDK provides two main classes for configuration:
+
+- **`Kount.shared`** - Modern Swift singleton
+- **`KDataCollector.shared`** - Objective-C compatible singleton
+
+Both provide identical functionality and can be used interchangeably.
+
+## Basic Configuration
+
+### Quick Setup
+
+Configure the SDK with minimal settings:
+
+<CodeGroup>
+```swift Swift
+import KountSDK
+
+// Using Kount singleton
+Kount.shared.merchantID = "900900"
+Kount.shared.environment = .test
+Kount.shared.debug = true
+```
+
+```objc Objective-C
+#import <KountSDK/KountSDK-Swift.h>
+
+// Using KDataCollector
+[KDataCollector shared].merchantID = @"900900";
+[KDataCollector shared].environment = KountEnvironmentTest;
+[KDataCollector shared].debug = YES;
+```
+</CodeGroup>
+
+### Full Configuration
+
+Set all available options:
+
+<CodeGroup>
+```swift Swift
+KDataCollector.shared.merchantID = "900900"
+KDataCollector.shared.environment = .production
+KDataCollector.shared.debug = false
+KDataCollector.shared.locationCollectorConfig = .passive
+KDataCollector.shared.timeoutInMS = 10000
+```
+
+```objc Objective-C
+[KDataCollector shared].merchantID = @"900900";
+[KDataCollector shared].environment = KountEnvironmentProduction;
+[KDataCollector shared].debug = NO;
+[KDataCollector shared].locationCollectorConfig = LocationCollectorConfigPassive;
+[KDataCollector shared].timeoutInMS = 10000;
+```
+</CodeGroup>
+
+## Configuration Properties
+
+### merchantID
+
+**Type**: `String`  
+**Required**: Yes  
+**Description**: Your unique Kount merchant identifier
+
+```swift
+Kount.shared.merchantID = "900900"
+```
+
+<Note>
+  Contact Kount support to obtain your merchant ID. This is required for the SDK to function.
+</Note>
+
+### environment
+
+**Type**: `KountEnvironment`  
+**Default**: `.test`  
+**Description**: Specifies whether to use test or production endpoints
+
+<Tabs>
+  <Tab title="Swift">
+    ```swift
+    // For development
+    Kount.shared.environment = .test
+    
+    // For production
+    Kount.shared.environment = .production
+    ```
+  </Tab>
+  
+  <Tab title="Objective-C">
+    ```objc
+    // For development
+    [KDataCollector shared].environment = KountEnvironmentTest;
+    
+    // For production
+    [KDataCollector shared].environment = KountEnvironmentProduction;
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  Always use `.production` (or `KountEnvironmentProduction`) for released apps. Test data is not used for fraud analysis.
+</Warning>
+
+### debug
+
+**Type**: `Bool`  
+**Default**: `false`  
+**Description**: Enables verbose logging for debugging
+
+```swift
+// Enable debug logging
+Kount.shared.debug = true
+Kount.shared.setDebugMode(true)
+
+// Disable for production
+Kount.shared.debug = false
+```
+
+<Note>
+  Debug mode prints detailed logs including collection progress, errors, and network activity. Disable in production builds.
+</Note>
+
+### locationCollectorConfig
+
+**Type**: `LocationCollectorConfig`  
+**Default**: `.skip`  
+**Description**: Controls location data collection behavior
+
+<Tabs>
+  <Tab title="Options">
+    | Value | Behavior |
+    |-------|----------|
+    | `.skip` | Don't collect location data |
+    | `.passive` | Collect location only if permission already granted |
+    | `.requestPermission` | Request location permission if not granted |
+  </Tab>
+  
+  <Tab title="Swift">
+    ```swift
+    // Skip location collection
+    Kount.shared.locationCollectorConfig = .skip
+    
+    // Use existing permission
+    Kount.shared.locationCollectorConfig = .passive
+    
+    // Request permission
+    Kount.shared.locationCollectorConfig = .requestPermission
+    ```
+  </Tab>
+  
+  <Tab title="Objective-C">
+    ```objc
+    // Skip location collection
+    [KDataCollector shared].locationCollectorConfig = LocationCollectorConfigSkip;
+    
+    // Use existing permission
+    [KDataCollector shared].locationCollectorConfig = LocationCollectorConfigPassive;
+    
+    // Request permission
+    [KDataCollector shared].locationCollectorConfig = LocationCollectorConfigRequestPermission;
+    ```
+  </Tab>
+</Tabs>
+
+<Warning>
+  If using `.requestPermission`, you must add `NSLocationWhenInUseUsageDescription` to your Info.plist with a description of why you need location access.
+</Warning>
+
+### timeoutInMS
+
+**Type**: `Int`  
+**Default**: `10000` (10 seconds)  
+**Description**: Maximum time in milliseconds to wait for data collection to complete
+
+```swift
+// Set 15 second timeout
+Kount.shared.timeoutInMS = 15000
+
+// Set 5 second timeout
+Kount.shared.timeoutInMS = 5000
+```
+
+<Note>
+  If collection doesn't complete within the timeout, the completion handler is called with a timeout error. Collected data up to that point may still be submitted.
+</Note>
+
+## Configuration Methods
+
+### Direct Property Setting
+
+The simplest approach - set properties directly:
+
+```swift
+KDataCollector.shared.merchantID = "900900"
+KDataCollector.shared.environment = .production
+KDataCollector.shared.debug = false
+KDataCollector.shared.locationCollectorConfig = .passive
+KDataCollector.shared.timeoutInMS = 10000
+```
+
+### Configuration Builder (Swift Only)
+
+Use the builder pattern for cleaner configuration:
+
+```swift
+Kount.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.production)
+        .withLocationConfig(.passive)
+        .withTimeout(10000)
+        .withDebugMode(false)
+}
+```
+
+Also available for `KDataCollector`:
+
+```swift
+KDataCollector.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.test)
+        .withLocationConfig(.requestPermission)
+        .withTimeout(15000)
+        .withDebugMode(true)
+}
+```
+
+### Multi-Parameter Method (Objective-C)
+
+Configure multiple properties in one call:
+
+```objc
+[[KDataCollector shared] configureWithMerchantID:@"900900"
+                                      environment:KountEnvironmentProduction
+                                            debug:NO
+                                   locationConfig:LocationCollectorConfigPassive
+                                          timeout:10000];
+```
+
+Or use the simpler version:
+
+```objc
+[[KDataCollector shared] configureWithMerchantID:@"900900"
+                                      environment:KountEnvironmentTest
+                                            debug:YES];
+```
+
+## KountConfiguration Struct
+
+For advanced use cases, create a configuration object:
+
+```swift
+let config = KountConfiguration(
+    merchantID: "900900",
+    environment: .production,
+    locationCollectorConfig: .passive,
+    timeoutInMS: 10000,
+    debug: false
+)
+
+// Use with builder
+let builder = KountConfigurationBuilder(baseConfig: config)
+let newConfig = builder
+    .withDebugMode(true)
+    .build()
+```
+
+Access default configuration:
+
+```swift
+let defaultConfig = KountConfiguration.default
+print("Default timeout: \(defaultConfig.timeoutInMS)")
+```
+
+## Environment-Specific Configuration
+
+### Conditional Configuration
+
+Use different settings for debug and release builds:
+
+```swift
+#if DEBUG
+Kount.shared.environment = .test
+Kount.shared.debug = true
+Kount.shared.timeoutInMS = 15000
+#else
+Kount.shared.environment = .production
+Kount.shared.debug = false
+Kount.shared.timeoutInMS = 10000
+#endif
+```
+
+### Scheme-Based Configuration
+
+Use build configurations:
+
+```swift
+func configureKount() {
+    Kount.shared.merchantID = "900900"
+    
+    if isTestBuild() {
+        Kount.shared.environment = .test
+        Kount.shared.debug = true
+    } else {
+        Kount.shared.environment = .production
+        Kount.shared.debug = false
+    }
+}
+
+private func isTestBuild() -> Bool {
+    #if DEBUG
+    return true
+    #else
+    return false
+    #endif
+}
+```
+
+## Analytics Configuration
+
+### Configure Analytics Environment
+
+Set the environment specifically for analytics:
+
+<CodeGroup>
+```swift Swift
+KountAnalyticsViewController().setEnvironmentForAnalytics(.production)
+KountAnalyticsTracker.shared.setEnvironmentForAnalytics(.test)
+```
+
+```objc Objective-C
+[[KountAnalyticsViewController shared] setEnvironmentForAnalytics:KountEnvironmentProduction];
+[[KountAnalyticsTracker shared] setEnvironmentForAnalytics:KountEnvironmentTest];
+```
+</CodeGroup>
+
+### Enable Analytics Debug Mode
+
+```swift
+// Using KountAnalyticsViewController
+KountAnalyticsViewController.shared.isDebugMode = true
+
+// Using KountAnalyticsTracker
+KountAnalyticsTracker.shared.isDebugMode = true
+```
+
+### Configure Analytics Delegate
+
+```swift
+class MyViewController: KountAnalyticsViewController, KountAnalyticsDelegate {
+    
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        self.delegate = self
+    }
+    
+    // Implement delegate methods
+    func analyticsDidCollectData(_ success: Bool, error: Error?) {
+        if success {
+            print("Analytics collected successfully")
+        } else {
+            print("Analytics collection failed: \(error?.localizedDescription ?? "Unknown")")
+        }
+    }
+    
+    func analyticsDidTrackEvent(_ eventType: String, success: Bool) {
+        print("Event tracked: \(eventType), success: \(success)")
+    }
+}
+```
+
+## Best Practices
+
+### Development vs Production
+
+<Steps>
+  <Step title="Development Configuration">
+    ```swift
+    Kount.shared.merchantID = "900900" // Test merchant ID
+    Kount.shared.environment = .test
+    Kount.shared.debug = true
+    Kount.shared.locationCollectorConfig = .requestPermission
+    Kount.shared.timeoutInMS = 15000 // Longer timeout for debugging
+    ```
+  </Step>
+  
+  <Step title="Production Configuration">
+    ```swift
+    Kount.shared.merchantID = "999999" // Production merchant ID
+    Kount.shared.environment = .production
+    Kount.shared.debug = false
+    Kount.shared.locationCollectorConfig = .passive
+    Kount.shared.timeoutInMS = 10000
+    ```
+  </Step>
+</Steps>
+
+### Configuration Timing
+
+<Warning>
+  Configure the SDK before calling any collection methods. The best place is in `application(_:didFinishLaunchingWithOptions:)`.
+</Warning>
+
+```swift
+func application(_ application: UIApplication, 
+                 didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+    
+    // Configure SDK first
+    configureKountSDK()
+    
+    // Rest of your app initialization
+    return true
+}
+
+private func configureKountSDK() {
+    Kount.shared.merchantID = "900900"
+    Kount.shared.environment = .production
+    Kount.shared.debug = false
+    Kount.shared.locationCollectorConfig = .passive
+}
+```
+
+### Location Permission
+
+If requesting location permission, add to Info.plist:
+
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>We collect location data to prevent fraud and secure your account.</string>
+```
+
+<Note>
+  Use `.passive` mode if your app already requests location permission elsewhere. Use `.requestPermission` only if the SDK should handle the permission request.
+</Note>
+
+### Timeout Configuration
+
+Choose appropriate timeout values:
+
+| Use Case | Recommended Timeout |
+|----------|--------------------|
+| Fast checkout | 5000-7000ms |
+| Standard flow | 10000ms (default) |
+| Background collection | 15000-20000ms |
+| Poor network conditions | 20000ms+ |
+
+```swift
+// Fast checkout - prioritize speed
+Kount.shared.timeoutInMS = 5000
+
+// Background collection - allow more time
+Kount.shared.timeoutInMS = 20000
+```
+
+### Debug Mode Guidelines
+
+<Warning>
+  Always disable debug mode in production:
+  
+  - Debug logs may expose sensitive information
+  - Logging impacts performance
+  - Logs increase binary size
+</Warning>
+
+```swift
+// Automatic debug mode based on build configuration
+#if DEBUG
+Kount.shared.debug = true
+#else
+Kount.shared.debug = false
+#endif
+```
+
+## Verifying Configuration
+
+### Check Current Configuration
+
+Retrieve and verify configuration:
+
+```swift
+let merchantID = Kount.shared.merchantID
+let environment = Kount.shared.environment
+let debug = Kount.shared.debug
+let locationConfig = Kount.shared.locationCollectorConfig
+let timeout = Kount.shared.timeoutInMS
+
+print("Merchant ID: \(merchantID)")
+print("Environment: \(environment == .production ? "Production" : "Test")")
+print("Debug: \(debug)")
+print("Timeout: \(timeout)ms")
+```
+
+### Access Device Data
+
+```swift
+let deviceData = Kount.shared.deviceDataForAnalytics
+print("Device data: \(deviceData)")
+```
+
+## Configuration Checklist
+
+Before releasing your app:
+
+- [ ] Merchant ID is set to production value
+- [ ] Environment is set to `.production`
+- [ ] Debug mode is disabled
+- [ ] Timeout is appropriate for your use case
+- [ ] Location permission description is in Info.plist (if using `.requestPermission`)
+- [ ] Analytics environment matches data collection environment
+- [ ] Configuration happens in `application(_:didFinishLaunchingWithOptions:)`
+
+## Common Configuration Issues
+
+### Issue: Collection Always Fails
+
+**Solution**: Verify merchant ID and environment are correctly set:
+
+```swift
+print("Merchant ID: \(Kount.shared.merchantID)")
+print("Environment: \(Kount.shared.environment)")
+```
+
+### Issue: Location Data Not Collected
+
+**Solution**: Check location configuration and permissions:
+
+```swift
+Kount.shared.locationCollectorConfig = .requestPermission
+// And add NSLocationWhenInUseUsageDescription to Info.plist
+```
+
+### Issue: Frequent Timeouts
+
+**Solution**: Increase timeout value:
+
+```swift
+Kount.shared.timeoutInMS = 20000 // Increase to 20 seconds
+```
+
+### Issue: Missing Debug Logs
+
+**Solution**: Enable debug mode:
+
+```swift
+Kount.shared.debug = true
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Swift Integration" icon="code" href="/guides/swift-integration">
+    Learn how to integrate the SDK in Swift
+  </Card>
+  <Card title="Objective-C Integration" icon="code" href="/guides/objective-c-integration">
+    Integrate the SDK in Objective-C projects
+  </Card>
+  <Card title="Analytics Events" icon="chart-line" href="/guides/analytics-events">
+    Track user interactions and custom events
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/kount">
+    Explore the complete API documentation
+  </Card>
+</CardGroup>

@@ -1,0 +1,325 @@
+---
+title: KDataCollector
+description: Legacy Objective-C compatible API for device data collection
+---
+
+The `KDataCollector` class provides an Objective-C compatible interface for collecting device data. This class offers the same functionality as the modern `Kount` class but with Objective-C compatibility.
+
+<Note>
+  For new Swift projects, consider using the [`Kount`](/api/kount) class instead, which provides a more modern Swift-first API with builder-based configuration.
+</Note>
+
+## Singleton Instance
+
+<ResponseField name="shared" type="KDataCollector" required>
+  Shared singleton instance of the KDataCollector class.
+</ResponseField>
+
+```swift
+let collector = KDataCollector.shared
+```
+
+```objc
+KDataCollector *collector = [KDataCollector shared];
+```
+
+## Properties
+
+<ResponseField name="debug" type="Bool">
+  Enables or disables debug logging throughout the SDK.
+</ResponseField>
+
+<ResponseField name="merchantID" type="String" required>
+  Your Kount merchant identifier. Must be set before collecting data.
+</ResponseField>
+
+<ResponseField name="environment" type="KountEnvironment" required>
+  The Kount environment to use for data collection.
+  
+  **Values:**
+  - `.test` - Test environment
+  - `.production` - Production environment
+</ResponseField>
+
+<ResponseField name="locationCollectorConfig" type="LocationCollectorConfig">
+  Configuration for location data collection.
+  
+  **Values:**
+  - `.skip` - Do not collect location data
+  - `.passive` - Collect only if already available
+  - `.requestPermission` - Request permission from user
+</ResponseField>
+
+<ResponseField name="timeoutInMS" type="Int">
+  Maximum time in milliseconds to wait for collection. Default is 10000ms.
+</ResponseField>
+
+<ResponseField name="deviceDataForAnalytics" type="[String: Any]" readonly>
+  Dictionary containing collected device data for analytics.
+</ResponseField>
+
+## Methods
+
+### setDebugMode(_:)
+
+Enables or disables debug mode.
+
+```swift
+func setDebugMode(_ debug: Bool)
+```
+
+```objc
+[collector setDebugMode:YES];
+```
+
+<ParamField path="debug" type="Bool" required>
+  Pass `true` to enable debug logging
+</ParamField>
+
+### setEnvironment(_:)
+
+Sets the Kount environment.
+
+```swift
+func setEnvironment(_ environment: KountEnvironment)
+```
+
+```objc
+[collector setupEnvironment:KountEnvironmentTest];
+```
+
+<ParamField path="environment" type="KountEnvironment" required>
+  The environment to use (`.test` or `.production`)
+</ParamField>
+
+### configure(using:)
+
+Configures the SDK using a builder pattern (Swift only).
+
+```swift
+func configure(using configurator: (KountConfigurationBuilder) -> KountConfigurationBuilder)
+```
+
+<ParamField path="configurator" type="(KountConfigurationBuilder) -> KountConfigurationBuilder" required>
+  A closure that receives and returns a configuration builder
+</ParamField>
+
+**Example:**
+```swift
+KDataCollector.shared.configure { builder in
+    builder
+        .withMerchantID("900900")
+        .withEnvironment(.test)
+        .withLocationConfig(.passive)
+        .withTimeout(10000)
+        .withDebugMode(true)
+}
+```
+
+### configure(merchantID:environment:debug:)
+
+Simple configuration method (Objective-C compatible).
+
+```swift
+func configure(
+    merchantID: String,
+    environment: KountEnvironment,
+    debug: Bool
+)
+```
+
+```objc
+[collector configureWithMerchantID:@"900900"
+                       environment:KountEnvironmentTest
+                             debug:YES];
+```
+
+<ParamField path="merchantID" type="String" required>
+  Your Kount merchant ID
+</ParamField>
+
+<ParamField path="environment" type="KountEnvironment" required>
+  The environment to use
+</ParamField>
+
+<ParamField path="debug" type="Bool" required>
+  Enable debug logging
+</ParamField>
+
+### configure(merchantID:environment:debug:locationConfig:timeout:)
+
+Full configuration method with all options (Objective-C compatible).
+
+```swift
+func configure(
+    merchantID: String,
+    environment: KountEnvironment,
+    debug: Bool,
+    locationConfig: LocationCollectorConfig,
+    timeout: Int
+)
+```
+
+```objc
+[collector configureWithMerchantID:@"900900"
+                       environment:KountEnvironmentTest
+                             debug:YES
+                    locationConfig:LocationCollectorConfigPassive
+                           timeout:10000];
+```
+
+<ParamField path="merchantID" type="String" required>
+  Your Kount merchant ID
+</ParamField>
+
+<ParamField path="environment" type="KountEnvironment" required>
+  The environment to use
+</ParamField>
+
+<ParamField path="debug" type="Bool" required>
+  Enable debug logging
+</ParamField>
+
+<ParamField path="locationConfig" type="LocationCollectorConfig" required>
+  Location collection configuration
+</ParamField>
+
+<ParamField path="timeout" type="Int" required>
+  Timeout in milliseconds
+</ParamField>
+
+### collectForSession(sessionID:completion:)
+
+Collects device data for a specific session.
+
+```swift
+func collectForSession(
+    sessionID: String,
+    completion: @escaping (String, Bool, Error?) -> Void
+)
+```
+
+```objc
+[collector collectForSessionWithSessionID:sessionID
+                               completion:^(NSString *sessionID, BOOL success, NSError *error) {
+    if (success) {
+        NSLog(@"Collection successful");
+    } else {
+        NSLog(@"Collection failed: %@", error);
+    }
+}];
+```
+
+<ParamField path="sessionID" type="String" required>
+  Unique session identifier (alphanumeric, no special characters)
+</ParamField>
+
+<ParamField path="completion" type="(String, Bool, Error?) -> Void" required>
+  Completion handler with session ID, success flag, and optional error
+</ParamField>
+
+## Usage Examples
+
+### Swift Example
+
+```swift
+import KountSDK
+
+class ViewController: UIViewController {
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        
+        // Configure the SDK
+        KDataCollector.shared.configure { builder in
+            builder
+                .withMerchantID("900900")
+                .withEnvironment(.test)
+                .withDebugMode(true)
+        }
+        
+        // Access properties
+        print("Merchant ID: \(KDataCollector.shared.merchantID)")
+        print("Environment: \(KDataCollector.shared.environment)")
+    }
+    
+    func checkout() {
+        let sessionID = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        
+        KDataCollector.shared.collectForSession(sessionID: sessionID) { sessionID, success, error in
+            if success {
+                print("Device data collected for session: \(sessionID)")
+                self.processPayment(sessionID: sessionID)
+            } else {
+                print("Collection failed: \(error?.localizedDescription ?? "")")
+            }
+        }
+    }
+    
+    func processPayment(sessionID: String) {
+        // Send sessionID to backend
+    }
+}
+```
+
+### Objective-C Example
+
+```objc
+#import <KountSDK/KountSDK.h>
+
+@implementation ViewController
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    
+    // Configure the SDK
+    [[KDataCollector shared] configureWithMerchantID:@"900900"
+                                          environment:KountEnvironmentTest
+                                                debug:YES
+                                       locationConfig:LocationCollectorConfigPassive
+                                              timeout:10000];
+    
+    // Access properties
+    NSLog(@"Merchant ID: %@", [[KDataCollector shared] merchantID]);
+}
+
+- (void)checkout {
+    NSString *sessionID = [[[NSUUID UUID] UUIDString] stringByReplacingOccurrencesOfString:@"-" withString:@""];
+    
+    [[KDataCollector shared] collectForSessionWithSessionID:sessionID
+                                                  completion:^(NSString *sessionID, BOOL success, NSError *error) {
+        if (success) {
+            NSLog(@"Device data collected");
+            [self processPaymentWithSessionID:sessionID];
+        } else {
+            NSLog(@"Collection failed: %@", error);
+        }
+    }];
+}
+
+- (void)processPaymentWithSessionID:(NSString *)sessionID {
+    // Send sessionID to backend
+}
+
+@end
+```
+
+## Relationship to Kount Class
+
+`KDataCollector` and [`Kount`](/api/kount) are two interfaces to the same underlying functionality:
+
+- **KDataCollector**: Designed for Objective-C compatibility, uses traditional configuration methods
+- **Kount**: Modern Swift-first API with builder-based configuration
+
+Both classes share the same singleton instance internally, so you can use them interchangeably:
+
+```swift
+// These configure the same underlying instance
+Kount.shared.merchantID = "900900"
+print(KDataCollector.shared.merchantID) // Prints "900900"
+```
+
+## See Also
+
+- [Kount](/api/kount) - Modern Swift API
+- [Configuration Guide](/configuration) - Setup and configuration
+- [Integration Guide](/integration/quickstart) - Getting started

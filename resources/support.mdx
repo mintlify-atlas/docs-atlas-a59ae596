@@ -1,0 +1,316 @@
+---
+title: "Support"
+description: "Get help with the Kount iOS SDK integration and troubleshooting"
+---
+
+## Overview
+
+Kount provides multiple support channels to help you successfully integrate and maintain the Kount iOS SDK. Whether you have questions, encounter issues, or need best practices guidance, we're here to help.
+
+---
+
+## Support Channels
+
+### Kount Community
+
+<Card title="Community Forum" icon="users" href="https://support.kount.com/hc/en-us/community/topics">
+  Join the Kount Community to ask questions, share knowledge, and connect with other developers and Kount experts.
+</Card>
+
+The Kount Community is the primary support channel for SDK-related questions:
+
+- Ask technical questions and get answers from Kount experts
+- Search existing discussions for solutions
+- Share your integration experiences
+- Learn best practices from other developers
+- Stay updated on SDK announcements
+
+**Visit:** [support.kount.com/hc/en-us/community/topics](https://support.kount.com/hc/en-us/community/topics)
+
+<Note>
+The Kount GitHub repository is no longer actively monitored. Please use the Community forum for all support requests.
+</Note>
+
+---
+
+### Email Support
+
+<Card title="Email Support" icon="envelope" href="mailto:support@kount.com">
+  Contact Kount support directly via email for account-specific issues or private inquiries.
+</Card>
+
+For account-specific questions, billing issues, or private support matters:
+
+**Email:** [support@kount.com](mailto:support@kount.com)
+
+**Best for:**
+- Account-specific issues
+- Billing and subscription questions
+- Private or sensitive inquiries
+- Enterprise support matters
+
+**Response Time:**
+- Standard support: 1-2 business days
+- Priority support: Same business day (for enterprise customers)
+
+---
+
+### Developer Portal
+
+<Card title="Developer Portal" icon="book" href="https://developer.kount.com">
+  Access comprehensive integration guides, API documentation, and technical resources.
+</Card>
+
+The Kount Developer Portal provides:
+
+- Complete integration guides
+- API documentation and references
+- SDK downloads and updates
+- Code samples and examples
+- Best practices and tutorials
+- Technical specifications
+
+**Visit:** [developer.kount.com](https://developer.kount.com)
+
+**Key Resources:**
+- [iOS SDK Integration Guide](https://developer.kount.com/hc/en-us/sections/5319287642260-Integration-Guide?article=4411149718676)
+- API reference documentation
+- Sample applications
+- Video tutorials
+
+---
+
+## GitHub Repository
+
+<Card title="GitHub Repository" icon="github" href="https://github.com/Kount/kount-ios-sdk">
+  Access the SDK source code, example applications, and release history.
+</Card>
+
+**Repository:** [github.com/Kount/kount-ios-sdk](https://github.com/Kount/kount-ios-sdk)
+
+**Available Resources:**
+- SDK releases and downloads
+- Complete example applications
+- Source code (for reference)
+- Release notes and changelog
+- Sample implementations
+
+<Warning>
+Please do not open issues or questions on GitHub. Use the [Kount Community](https://support.kount.com/hc/en-us/community/topics) forum or email [support@kount.com](mailto:support@kount.com) instead.
+</Warning>
+
+---
+
+## How to Report Issues
+
+When reporting an issue, provide the following information for faster resolution:
+
+<Steps>
+  <Step title="Describe the Issue">
+    Clearly describe what you're experiencing:
+    - What you expected to happen
+    - What actually happened
+    - Steps to reproduce the issue
+  </Step>
+  
+  <Step title="Environment Details">
+    Include your development environment:
+    - iOS SDK version (e.g., 4.1.0)
+    - iOS version being tested (e.g., iOS 16.4)
+    - Xcode version
+    - Swift or Objective-C
+    - Dependency manager (CocoaPods, SPM, manual)
+  </Step>
+  
+  <Step title="Code Samples">
+    Provide relevant code snippets:
+    - SDK initialization code
+    - Data collection implementation
+    - Any error messages or logs
+    - Enable debug mode for detailed logs:
+    ```swift
+    KDataCollector.shared.debug = true
+    ```
+  </Step>
+  
+  <Step title="Error Messages">
+    Include complete error messages:
+    - Console output
+    - Crash logs (if applicable)
+    - SDK error responses
+  </Step>
+</Steps>
+
+### Example Issue Report
+
+<Accordion title="View example issue report">
+  **Subject:** Data collection failing on iOS 16.4
+  
+  **Description:**
+  When calling `collect()` with a valid session ID, the callback returns `success: false` without an error message.
+  
+  **Environment:**
+  - SDK Version: 4.1.0
+  - iOS Version: 16.4 (Simulator and Device)
+  - Xcode: 14.3
+  - Language: Swift 5.8
+  - Installation: CocoaPods
+  
+  **Code:**
+  ```swift
+  KDataCollector.shared.debug = true
+  KDataCollector.shared.merchantID = "123456"
+  KDataCollector.shared.environment = .test
+  
+  var sessionID = UUID().uuidString
+  sessionID = sessionID.replacingOccurrences(of: "-", with: "")
+  
+  KountAnalyticsViewController().collect(sessionID, analyticsSwitch: true) { (sessionID, success, error) in
+      print("Success: \(success)")
+      print("Error: \(error?.localizedDescription ?? "none")")
+  }
+  ```
+  
+  **Console Output:**
+  ```
+  Success: false
+  Error: none
+  ```
+  
+  **Expected Behavior:**
+  Collection should succeed, or an error should be provided.
+</Accordion>
+
+---
+
+## Best Practices for Getting Help
+
+<CardGroup cols={2}>
+  <Card title="Search First" icon="magnifying-glass">
+    Check existing community discussions and documentation before posting new questions
+  </Card>
+  
+  <Card title="Be Specific" icon="bullseye">
+    Provide detailed information, code samples, and exact error messages
+  </Card>
+  
+  <Card title="Use Debug Mode" icon="bug">
+    Enable debug logging to capture detailed SDK behavior
+  </Card>
+  
+  <Card title="Follow Up" icon="reply">
+    Respond to follow-up questions promptly to help resolve issues faster
+  </Card>
+</CardGroup>
+
+### Enable Debug Logging
+
+Always enable debug mode when troubleshooting:
+
+```swift
+// Enable debug output
+KDataCollector.shared.debug = true
+```
+
+This provides detailed console logs about:
+- SDK initialization
+- Configuration settings
+- Data collection progress
+- Network requests
+- Error details
+
+---
+
+## Frequently Asked Questions
+
+<AccordionGroup>
+  <Accordion title="How do I get a Merchant ID?">
+    Merchant IDs are provided when you sign up for Kount services. Contact your Kount account representative or email [support@kount.com](mailto:support@kount.com) if you need assistance.
+  </Accordion>
+  
+  <Accordion title="Which support channel should I use?">
+    - **Technical questions**: Use [Kount Community](https://support.kount.com/hc/en-us/community/topics)
+    - **Account issues**: Email [support@kount.com](mailto:support@kount.com)
+    - **Documentation**: Visit [Developer Portal](https://developer.kount.com)
+    - **Code examples**: Check [GitHub repository](https://github.com/Kount/kount-ios-sdk)
+  </Accordion>
+  
+  <Accordion title="What information should I include when asking for help?">
+    Always include:
+    - SDK version
+    - iOS version
+    - Xcode version
+    - Code samples showing the issue
+    - Complete error messages
+    - Debug logs (with `debug = true`)
+  </Accordion>
+  
+  <Accordion title="How long does it take to get a response?">
+    - Community forum: Usually within 1 business day
+    - Email support: 1-2 business days (standard) or same-day (enterprise)
+    - Response times may vary based on issue complexity
+  </Accordion>
+  
+  <Accordion title="Can I request new features?">
+    Yes! Post feature requests in the [Kount Community](https://support.kount.com/hc/en-us/community/topics) or discuss them with your Kount account representative.
+  </Accordion>
+  
+  <Accordion title="Is there a Service Level Agreement (SLA)?">
+    SLA terms vary by customer agreement. Enterprise customers typically receive priority support with guaranteed response times. Contact your account representative for details.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Additional Resources
+
+<CardGroup cols={3}>
+  <Card title="Getting Started" icon="rocket" href="/getting-started/installation">
+    Install and configure the SDK
+  </Card>
+  <Card title="Troubleshooting" icon="wrench" href="/integration/troubleshooting">
+    Solve common integration issues
+  </Card>
+  <Card title="Code Examples" icon="code" href="/resources/examples">
+    View working code samples
+  </Card>
+  <Card title="API Reference" icon="book" href="/api-reference/kdatacollector">
+    Explore the complete API
+  </Card>
+  <Card title="Migration Guide" icon="arrows-turn-right" href="/resources/migration-guide">
+    Upgrade between versions
+  </Card>
+  <Card title="Changelog" icon="list" href="/resources/changelog">
+    View release history
+  </Card>
+</CardGroup>
+
+---
+
+## Enterprise Support
+
+Enterprise customers receive enhanced support benefits:
+
+<Card title="Enterprise Benefits" icon="crown">
+  - Dedicated account representative
+  - Priority response times
+  - Custom integration assistance
+  - Advanced fraud detection features
+  - Service Level Agreement (SLA)
+  - Direct engineering escalation
+</Card>
+
+**Contact your account representative** to learn more about enterprise support options.
+
+---
+
+## Contact Information
+
+<Info>
+**Kount Support**
+
+- **Community:** [support.kount.com/hc/en-us/community/topics](https://support.kount.com/hc/en-us/community/topics)
+- **Email:** [support@kount.com](mailto:support@kount.com)
+- **Developer Portal:** [developer.kount.com](https://developer.kount.com)
+- **GitHub:** [github.com/Kount/kount-ios-sdk](https://github.com/Kount/kount-ios-sdk)
+</Info>
